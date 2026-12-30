@@ -1,0 +1,23 @@
+{
+  // Configuração da hospedagem no Cloudflare (Workers + banco D1).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gestao-financeira-kn",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Telas do painel (pasta public). /api e /webhook sempre passam pelo código.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/webhook/*"]
+  },
+
+  // Banco de dados. Sem "database_id": o Cloudflare cria o banco sozinho na primeira publicação.
+  // As tabelas também são criadas sozinhas na primeira vez que a ferramenta roda.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "gestao-financeira-kn" }
+  ],
+
+  "observability": { "enabled": true }
+}

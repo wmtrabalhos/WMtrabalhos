@@ -1,0 +1,10 @@
+{
+  "name": "Gestão Financeira KN",
+  "short_name": "Financeiro KN",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f5f8",
+  "theme_color": "#14273d",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

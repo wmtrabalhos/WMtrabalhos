@@ -1,0 +1,20 @@
+{
+  "name": "gestao-financeira-kn",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Gestão Financeira KN: controle de recebimentos por cliente, com comprovantes que entram como hipótese e são confirmados pela dona do escritório.",
+  "scripts": {
+    "testar": "node --test --no-warnings \"testes/*.test.js\"",
+    "rodar": "wrangler dev --port 8787",
+    "publicar": "wrangler deploy",
+    "docs:erros": "node ferramentas/gerar-tabela-de-erros.js",
+    "testar:navegador": "node ferramentas/teste-de-ponta-a-ponta.js docs/telas"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}
