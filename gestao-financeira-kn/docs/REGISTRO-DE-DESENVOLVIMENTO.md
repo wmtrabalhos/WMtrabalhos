@@ -223,6 +223,11 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 - Teste: `testes/entrada-pela-conversa.test.js` (2 testes, dados fictícios). Conferido também num navegador que a página abre com os dados gravados desse jeito, mostrando o lançamento em amarelo com a imagem.
 - Feito na prática: o primeiro comprovante real do contratante foi lançado assim no artefato dele, com a conta dele cadastrada nos Ajustes como favorecida. **Ainda não confirmado por ele na página de verdade.**
 
+**30/12/2026 — “Como chegou” passa a dizer WhatsApp (pedido do contratante)**
+- Motivo: a conversa está simulando o WhatsApp, então a tela deve mostrar o que o escritório vai ver.
+- O que foi feito: o lançamento que entra pela conversa aparece como “Recebido pelo WhatsApp”. O dado guardado continua `conversa`, para separar a simulação do WhatsApp de verdade quando ele for ligado.
+- Arquivo: `public/js/ui.js` (`ORIGENS`). Para mudar esse texto de novo, é só ali.
+
 ---
 
 # Pendências que dependem de decisão

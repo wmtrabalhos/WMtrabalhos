@@ -106,7 +106,8 @@ export const ESTADOS = {
   vermelho: { rotulo: 'Negado', icone: 'vermelho' },
 };
 export const TIPOS = { pix: 'Pix', ted: 'TED', doc: 'DOC', deposito: 'Depósito', boleto: 'Boleto', cartao: 'Cartão', dinheiro: 'Dinheiro', outro: 'Outro' };
-export const ORIGENS = { painel: 'Enviado pelo painel', whatsapp: 'Recebido pelo WhatsApp', manual: 'Lançado à mão', conversa: 'Enviado na conversa com o Claude' };
+export const ORIGENS = { painel: 'Enviado pelo painel', whatsapp: 'Recebido pelo WhatsApp', manual: 'Lançado à mão', conversa: 'Recebido pelo WhatsApp' };
+// 'conversa' é a entrada de teste que faz o papel do WhatsApp; na tela aparece como o WhatsApp, a pedido do contratante.
 
 export function selo(estado) {
   const e = ESTADOS[estado] || ESTADOS.amarelo;

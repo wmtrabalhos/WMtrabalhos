@@ -21,7 +21,8 @@ Outras diferenças:
 
 Na fase de teste, quem testa faz o papel da dona do escritório. O comprovante que essa pessoa manda
 na conversa com o Claude faz o papel do WhatsApp: entra em **amarelo** no painel dela, para ela
-confirmar ou negar. O lançamento fica marcado com a origem “Enviado na conversa com o Claude”.
+confirmar ou negar. Na tela, em “Como chegou”, aparece “Recebido pelo WhatsApp”, como vai aparecer
+para o escritório. Por dentro, o lançamento guarda a origem `conversa`, para dar para separar do WhatsApp de verdade.
 
 Como é feito, a cada comprovante recebido na conversa:
 
