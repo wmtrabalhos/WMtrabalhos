@@ -216,6 +216,15 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 
 ---
 
+**30/12/2026 — entrada pela conversa (etapa A1, só na versão de teste)**
+- Motivo: o contratante é o usuário do teste, no papel da dona do escritório. Ele mandou um comprovante na conversa esperando vê-lo no painel dele, como acontecerá com o WhatsApp. Na primeira resposta o comprovante foi apenas lido e demonstrado com dados inventados; ele corrigiu: o teste é com ele.
+- O que foi feito: nova origem de lançamento, `conversa` (“Enviado na conversa com o Claude”). O comprovante recebido na conversa é lido pelo Claude e passa pelas mesmas etapas (A2, A4, A5, A6) em `ferramentas/entrada-pela-conversa.js`, que devolve o que gravar no banco do artefato. A decisão continua sendo só da pessoa, no painel.
+- Arquivos: `ferramentas/entrada-pela-conversa.js` (novo), `public/js/ui.js` (nome da origem), `src/processos/a-recebimento/a6-hipotese.js` (comentário), `versao-de-teste/iniciar.js` (frase da faixa do topo começa com maiúscula).
+- Teste: `testes/entrada-pela-conversa.test.js` (2 testes, dados fictícios). Conferido também num navegador que a página abre com os dados gravados desse jeito, mostrando o lançamento em amarelo com a imagem.
+- Feito na prática: o primeiro comprovante real do contratante foi lançado assim no artefato dele, com a conta dele cadastrada nos Ajustes como favorecida. **Ainda não confirmado por ele na página de verdade.**
+
+---
+
 # Pendências que dependem de decisão
 
 1. **Hospedagem:** confirmar Cloudflare (ou outra) e de quem será a conta.

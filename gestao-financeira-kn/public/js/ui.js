@@ -106,7 +106,7 @@ export const ESTADOS = {
   vermelho: { rotulo: 'Negado', icone: 'vermelho' },
 };
 export const TIPOS = { pix: 'Pix', ted: 'TED', doc: 'DOC', deposito: 'Depósito', boleto: 'Boleto', cartao: 'Cartão', dinheiro: 'Dinheiro', outro: 'Outro' };
-export const ORIGENS = { painel: 'Enviado pelo painel', whatsapp: 'Recebido pelo WhatsApp', manual: 'Lançado à mão' };
+export const ORIGENS = { painel: 'Enviado pelo painel', whatsapp: 'Recebido pelo WhatsApp', manual: 'Lançado à mão', conversa: 'Enviado na conversa com o Claude' };
 
 export function selo(estado) {
   const e = ESTADOS[estado] || ESTADOS.amarelo;

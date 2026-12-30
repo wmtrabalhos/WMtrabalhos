@@ -15,7 +15,29 @@ Outras diferenças:
 
 - **Não há senha** (etapa D1): quem pode abrir o artefato pode usar. Os dados só são lidos e gravados pelo dono e por quem ele convidar como Editor.
 - **PDF vira imagem** antes de entrar (`pdf-para-imagem.js`), porque a leitura pela página só aceita imagem. Na ferramenta hospedada o PDF é lido direto.
-- **Não há WhatsApp**: os comprovantes entram pelo botão “Enviar comprovante” ou à mão.
+- **Não há WhatsApp**: os comprovantes entram pelo botão “Enviar comprovante”, à mão ou pela conversa com o Claude (ver abaixo).
+
+## Entrada pela conversa (enquanto o WhatsApp não está ligado)
+
+Na fase de teste, quem testa faz o papel da dona do escritório. O comprovante que essa pessoa manda
+na conversa com o Claude faz o papel do WhatsApp: entra em **amarelo** no painel dela, para ela
+confirmar ou negar. O lançamento fica marcado com a origem “Enviado na conversa com o Claude”.
+
+Como é feito, a cada comprovante recebido na conversa:
+
+1. O Claude lê o comprovante (etapa A3) e monta a leitura no formato do `ESQUEMA` de `src/processos/a-recebimento/a3-leitura.js`.
+2. O Claude busca o que já está guardado no artefato (clientes, lançamentos, arquivos, ajustes).
+3. `ferramentas/entrada-pela-conversa.js` passa o comprovante pelas mesmas etapas da ferramenta
+   (A2 arquivo, A4 conferência, A5 vínculo, A6 hipótese) em cima desses dados e devolve a lista do que gravar.
+   Por isso valem as mesmas regras: o mesmo arquivo não é lançado duas vezes, o favorecido é conferido
+   com as contas dos Ajustes e o cliente é sugerido pelo pagador.
+4. O Claude guarda a imagem e grava a lista no banco do artefato. A pessoa recarrega a página e o lançamento está lá.
+
+A decisão (confirmar ou negar) nunca é feita por aqui: é sempre da pessoa, no painel.
+A imagem, a leitura e a lista de gravações têm dados pessoais e **não entram no repositório**.
+
+Se o problema apareceu num lançamento que chegou pela conversa, olhe primeiro `ferramentas/entrada-pela-conversa.js`
+(teste: `testes/entrada-pela-conversa.test.js`).
 
 ## Códigos de erro nesta versão
 

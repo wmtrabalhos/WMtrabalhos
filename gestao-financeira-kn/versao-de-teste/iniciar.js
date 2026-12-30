@@ -43,7 +43,8 @@ if (guarda === 'nao') partes.push('SEM guarda de dados: o que você lançar some
 if (guarda === 'erro') partes.push('não foi possível abrir os dados já guardados; o que você lançar agora NÃO será guardado — recarregue a página');
 partes.push(leitor ? 'a leitura é feita pelo Claude da sua conta' : 'leitura automática indisponível: preencha os dados à mão');
 if (guarda === 'sim' && !gaveta.guardaArquivos) partes.push('as imagens dos comprovantes valem só até fechar a página');
-dizer(partes.join(' · ') + '.', guarda !== 'sim');
+const frase = partes.join(' · ') + '.';
+dizer(frase[0].toUpperCase() + frase.slice(1), guarda !== 'sim');
 
 const BASE = 'https://gfkn.teste';
 const amb = () => ({

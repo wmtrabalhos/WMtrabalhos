@@ -64,7 +64,7 @@ export async function criarHipotese(amb, { leitura, conferencia, vinculo, arquiv
     id: novoId('lan', agora),
     criado_em: agora.toISOString(),
     estado: 'amarelo',
-    origem,                       // 'painel' | 'whatsapp' | 'manual'
+    origem,                       // 'painel' | 'whatsapp' | 'manual' | 'conversa' (só na fase de teste)
     origem_ref: origem_ref || null,
     remetente: remetente || null,
     legenda: legenda || null,

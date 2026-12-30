@@ -385,6 +385,7 @@ Trocar de banco: escreva outra gaveta com as mesmas oito funções e passe o tes
 | Dados que não ficam guardados; erro Z1-01 | `versao-de-teste/gaveta-espelhada.js` |
 | Leitura do comprovante; erros A3-01, A3-02, A3-03, A3-05, A3-06 | `versao-de-teste/leitor-pagina.js` |
 | PDF que não vira imagem | `versao-de-teste/pdf-para-imagem.js` |
+| Comprovante mandado na conversa com o Claude que não apareceu, ou apareceu errado, no painel | `ferramentas/entrada-pela-conversa.js` |
 
 Todo o resto (conferência, vínculo, cores, saldo, contador, balanço) é o código das etapas acima, sem diferença.
 Como montar e conferir: `versao-de-teste/LEIA-ME.md`.
