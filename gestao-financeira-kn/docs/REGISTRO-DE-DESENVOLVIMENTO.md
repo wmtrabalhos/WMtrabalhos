@@ -35,6 +35,7 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 | Leitura real pelo Claude (A3) | **Não exercitada**: não havia chave de API neste ambiente |
 | Entrada pelo WhatsApp (A1) | Testada com avisos simulados; **nunca recebeu um aviso real da Meta** |
 | Publicação na internet | **Pendente** — depende de conta de hospedagem |
+| Versão de teste que abre direto no Claude | Montada e criada como página privada na conta do contratante; conferida aqui com um substituto do Claude (6 verificações); **ainda não usada no Claude de verdade** |
 
 ---
 
@@ -201,6 +202,17 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 **30/12/2026 — correção durante os testes.** Dois registros criados no mesmo milésimo de segundo podiam aparecer fora de ordem no histórico. O identificador passou a carregar um número de ordem.
 
 **Testes:** o mesmo roteiro roda nas duas gavetas; a de D1 também foi exercitada pelo teste de navegador contra o `wrangler dev`.
+
+---
+
+# Versão de teste (abre direto no Claude)
+
+**30/12/2026 — construção**
+- Motivo: o contratante quer testar a ferramenta antes de adaptá-la ao escritório, e a publicação na internet depende de uma conta de hospedagem ainda não definida.
+- O que foi feito: a mesma ferramenta (mesmas etapas e telas) montada para abrir como página privada no Claude. O “servidor” roda dentro da página, os dados ficam no próprio artefato e a etapa A3 (leitura) é feita pelo Claude da conta de quem usa. PDF é convertido em imagem antes de entrar. Não há senha nem WhatsApp.
+- Arquivos: `versao-de-teste/` (`iniciar.js`, `gaveta-espelhada.js`, `leitor-pagina.js`, `pdf-para-imagem.js`, `index.html`), `ferramentas/montar-versao-de-teste.js`, `ferramentas/teste-da-versao-de-teste.js`. Nada em `src/` ou `public/` precisou mudar: os pontos de encaixe já existiam.
+- Teste: `npm run teste:conferir` — 6 verificações com um substituto do Claude escrito a partir do contrato documentado.
+- **Não verificado:** a página dentro do Claude de verdade (guarda real, autorização, qualidade da leitura de comprovantes reais, biblioteca de PDF). Detalhes em `versao-de-teste/LEIA-ME.md`.
 
 ---
 

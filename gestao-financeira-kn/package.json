@@ -9,12 +9,15 @@
     "rodar": "wrangler dev --port 8787",
     "publicar": "wrangler deploy",
     "docs:erros": "node ferramentas/gerar-tabela-de-erros.js",
-    "testar:navegador": "node ferramentas/teste-de-ponta-a-ponta.js docs/telas"
+    "testar:navegador": "node ferramentas/teste-de-ponta-a-ponta.js docs/telas",
+    "teste:montar": "node ferramentas/montar-versao-de-teste.js",
+    "teste:conferir": "node ferramentas/montar-versao-de-teste.js && node ferramentas/teste-da-versao-de-teste.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0"
   },
   "devDependencies": {
+    "pdfjs-dist": "^4.10.38",
     "wrangler": "^4.177.0"
   }
 }

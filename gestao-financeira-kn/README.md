@@ -20,6 +20,7 @@ minutos desde o último pagamento, com alerta; saídas lançadas à mão; balan�
 ## Situação (30/12/2026)
 
 - **Pronto e testado no computador:** todas as etapas e o painel — 35 testes automáticos e um teste de ponta a ponta no navegador (20 verificações, celular e computador).
+- **Versão de teste:** a mesma ferramenta montada para abrir como página privada no Claude, sem hospedagem — ver [versao-de-teste/LEIA-ME.md](versao-de-teste/LEIA-ME.md).
 - **Ainda não feito:** publicação na internet (depende de conta de hospedagem), leitura real dos comprovantes pelo Claude (depende de chave de API) e entrada pelo WhatsApp com a Meta de verdade.
 
 Os detalhes do que foi e do que não foi verificado estão no [registro de desenvolvimento](docs/REGISTRO-DE-DESENVOLVIMENTO.md).
@@ -50,7 +51,8 @@ src/
     d-acesso/               D1 senha e sessão · D2 ajustes
 public/                     as telas (painel, lançamentos, clientes, saídas, ajustes)
 testes/                     testes automáticos por etapa + comprovantes fictícios
-ferramentas/                gerador da tabela de erros, das amostras e o teste de navegador
+versao-de-teste/            as três peças próprias da versão que abre direto no Claude
+ferramentas/                gerador da tabela de erros, das amostras, testes de navegador e montagem da versão de teste
 docs/                       os documentos acima
 ```
 

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestão Financeira KN — versão de teste</title>
+<meta name="claude:search" content="Versão de teste de um painel financeiro para escritório de advocacia. A pessoa envia comprovantes de pagamento, que entram em amarelo como hipótese, e escolhe confirmar (verde) ou negar (vermelho). Mostra clientes com valor combinado, pago e em aberto, contador de dias sem pagar, saídas e balanço do mês. Controle de recebimentos, contas a receber, dashboard financeiro.">
+<meta name="theme-color" content="#14273d">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+<style>
+#faixa-teste { background: #fff3cd; color: #4a3a00; border-bottom: 1px solid #e6c65a; font-size: .82rem; line-height: 1.35; padding: .45rem .9rem; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+#faixa-teste strong { white-space: nowrap; }
+#faixa-teste.problema { background: #fbe3e1; color: #6d1410; border-bottom-color: #d9534f; }
+#faixa-teste button { margin-left: auto; font: inherit; background: transparent; border: 1px solid currentColor; border-radius: .5rem; padding: .15rem .55rem; color: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="faixa-teste" role="status"><strong>Versão de teste</strong><span id="faixa-teste-texto">Abrindo os dados guardados…</span></div>
+<div id="app"><p class="carregando">Abrindo…</p></div>
+<noscript><p>Esta ferramenta precisa do JavaScript ligado no navegador.</p></noscript>
+<script>window.GFKN_ESPERAR = true;</script>
+<script type="module" src="teste/iniciar.js"></script>
+</body>
+</html>

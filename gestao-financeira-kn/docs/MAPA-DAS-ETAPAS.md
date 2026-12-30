@@ -375,6 +375,22 @@ Trocar de banco: escreva outra gaveta com as mesmas oito funções e passe o tes
 
 ---
 
+# Versão de teste (abre direto no Claude)
+
+É a mesma ferramenta, com três peças trocadas. Se o erro apareceu **na versão de teste**, olhe primeiro aqui:
+
+| Assunto | Arquivo |
+|---|---|
+| A página não abre, ou a faixa amarela do topo avisa um problema | `versao-de-teste/iniciar.js` |
+| Dados que não ficam guardados; erro Z1-01 | `versao-de-teste/gaveta-espelhada.js` |
+| Leitura do comprovante; erros A3-01, A3-02, A3-03, A3-05, A3-06 | `versao-de-teste/leitor-pagina.js` |
+| PDF que não vira imagem | `versao-de-teste/pdf-para-imagem.js` |
+
+Todo o resto (conferência, vínculo, cores, saldo, contador, balanço) é o código das etapas acima, sem diferença.
+Como montar e conferir: `versao-de-teste/LEIA-ME.md`.
+
+---
+
 # Testes
 
 | Comando | O que confere |
@@ -382,5 +398,6 @@ Trocar de banco: escreva outra gaveta com as mesmas oito funções e passe o tes
 | `npm run testar` | Todos os testes automáticos (etapas, gavetas, WhatsApp simulado e documentação) |
 | `npm run testar:navegador` | O caminho inteiro num navegador de verdade, em tamanho de celular e de computador, contra o `npm run rodar`; refaz as fotos de `docs/telas/` |
 | `npm run docs:erros` | Regera a tabela de códigos depois de mexer em `src/erros.js` |
+| `npm run teste:conferir` | Monta a versão de teste e confere num navegador, com um substituto do Claude |
 
 Os comprovantes de `testes/amostras/` são **fictícios** e trazem a faixa “amostra de teste — sem valor”.
