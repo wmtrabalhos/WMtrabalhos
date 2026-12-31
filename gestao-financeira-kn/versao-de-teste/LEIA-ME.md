@@ -75,7 +75,7 @@ downloads (`downloads`, para entregar o recibo). Sem a de downloads, a página f
   foto de comprovante é lida e entra em amarelo; confirmar deixa verde; PDF vira imagem; depois de
   recarregar, tudo volta, inclusive a imagem do comprovante; o cronômetro anda sozinho; o recibo é
   emitido, copiado e entregue em PDF e em imagem; negar um pagamento por dentro da ficha do cliente
-  atualiza a ficha; lançar à mão com a hora de agora recomeça o cronômetro.
+  atualiza a ficha; o cronômetro zera no clique em Confirmar (e no lançamento à mão já confirmado).
 - **Como foi verificado:** com um substituto do Claude escrito a partir do contrato documentado dos
   artefatos. Isso confere o encaixe das peças, **não** o comportamento do Claude de verdade.
 - **Não verificado por quem desenvolve:** a página rodando dentro do Claude (guarda real dos dados,

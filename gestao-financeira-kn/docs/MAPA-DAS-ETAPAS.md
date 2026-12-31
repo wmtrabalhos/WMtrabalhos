@@ -53,7 +53,7 @@ BASE (Z): Z0 roteador (liga cada pedido da tela à etapa certa) · Z1 banco de d
 | Recibo do pagamento confirmado (número, texto, PDF, imagem) | A8 | `src/processos/a-recebimento/a8-recibo.js`, `src/base/extenso.js` | `public/js/tela-recibo.js` |
 | Cadastro do cliente | B1 | `src/processos/b-clientes/b1-ficha.js` | `public/js/tela-clientes.js` |
 | Quanto pagou, quanto falta | B2 | `src/processos/b-clientes/b2-saldo.js` | `public/js/tela-clientes.js` |
-| Cronômetro desde o último pagamento, alerta, vencimento | B3 | `src/processos/b-clientes/b3-contador.js` | `public/js/tela-clientes.js`; o relógio que anda está em `public/js/ui.js` (`tempoDesde`, `cronometro`) |
+| Cronômetro desde a última confirmação de pagamento, alerta, vencimento | B3 | `src/processos/b-clientes/b3-contador.js` | `public/js/tela-clientes.js`; o relógio que anda está em `public/js/ui.js` (`tempoDesde`, `cronometro`) |
 | Despesas do escritório | C1 | `src/processos/c-caixa/c1-saidas.js` | `public/js/tela-saidas.js` |
 | Balanço do mês, tela inicial | C2 | `src/processos/c-caixa/c2-balanco.js` | `public/js/tela-painel.js` |
 | Senha, sessão, bloqueio de aparelho | D1 | `src/processos/d-acesso/d1-acesso.js` | `public/js/app.js`, `tela-ajustes.js` |
@@ -287,8 +287,9 @@ Ordem da lista de clientes: `listarClientes`.
 
 **O que faz.** Pago = soma dos lançamentos **verdes**. A confirmar = soma dos **amarelos** (não abate).
 Em aberto = combinado − pago. É recalculado a partir dos lançamentos toda vez que um deles muda
-(confirmar, negar, reabrir, corrigir). Guarda também quando foi o último pagamento confirmado e se
-ele tinha horário (`ultimo_pagamento_so_data`), que a etapa B3 usa no cronômetro.
+(confirmar, negar, reabrir, corrigir). Guarda também quando foi a última confirmação
+(`ultima_confirmacao_em`, de onde o cronômetro parte) e a data do pagamento mais recente
+(`ultimo_pagamento_em`, que vale para o vencimento). As duas são usadas pela etapa B3.
 
 **Arquivo.** `b2-saldo.js`. **Códigos de erro.** Nenhum.
 
@@ -298,25 +299,29 @@ ele tinha horário (`ultimo_pagamento_so_data`), que a etapa B3 usa no cronômet
 
 ## B3 — Contador e alerta
 
-**O que faz.** O cronômetro mostra há quanto tempo foi o último pagamento **confirmado** do cliente
+**O que faz.** O cronômetro mostra há quanto tempo foi a última **confirmação** de pagamento do cliente
 (ou o cadastro, se nunca pagou). Regras:
 
-- Conta a partir da **data e hora do pagamento** (o que está no comprovante), e não do momento do
-  clique em “Confirmar”. Um Pix feito ontem às 19h29 e confirmado hoje aparece como “há 1 dia e …”.
-- Pagamento **sem horário** (lançado à mão sem preencher a hora) conta em **dias inteiros**: “hoje”, “há 1 dia”.
-- Um pagamento novo confirmado recomeça a conta; negar ou reabrir o mais novo volta para o anterior.
-- Na tela, o cronômetro anda sozinho, segundo a segundo (`há 1 dia e 00:56:12`).
+- **Zera no clique em “Confirmar”** (decisão do contratante em 31/12/2026). A data que está no
+  comprovante não entra nessa conta: um Pix feito ontem e confirmado agora deixa o cronômetro em zero.
+- Pagamento lançado à mão já confirmado também zera, na hora do lançamento.
+- Negar ou reabrir o que foi confirmado por último volta a conta para a confirmação anterior;
+  confirmar de novo zera outra vez.
+- Na tela, o cronômetro anda sozinho, segundo a segundo (`há 1 dia e 00:56:12`), e a ficha diz
+  quando foi a confirmação.
 
-O **alerta** acende quando passa do prazo (o da ficha, ou o geral dos Ajustes — padrão 30 dias) e ainda
-há saldo em aberto. Se a ficha tem **dia de vencimento**: no próprio dia aparece “vence hoje”; a partir
-do dia seguinte sem pagamento, “vencimento atrasado há N dias” (pagamento adiantado em até 10 dias vale
-para aquele vencimento). A ficha mostra também o próximo vencimento.
+O **alerta** acende quando o cronômetro passa do prazo (o da ficha, ou o geral dos Ajustes — padrão
+30 dias) e ainda há saldo em aberto. O **vencimento** é outra conta e olha a **data do pagamento**: se
+a ficha tem dia de vencimento, no próprio dia aparece “vence hoje”; a partir do dia seguinte sem
+pagamento, “vencimento atrasado há N dias” (pagamento com data até 10 dias antes vale para aquele
+vencimento). A ficha mostra também o próximo vencimento.
 
-**Arquivos.** `b3-contador.js` (as contas) · `public/js/ui.js` (`tempoDesde`, `cronometro` e o relógio
-de um segundo) · `public/js/tela-clientes.js` (onde aparece). **Códigos de erro.** Nenhum.
+**Arquivos.** `b3-contador.js` (as contas) · `b2-saldo.js` (guarda `ultima_confirmacao_em` e
+`ultimo_pagamento_em`) · `public/js/ui.js` (`tempoDesde`, `cronometro` e o relógio de um segundo) ·
+`public/js/tela-clientes.js` (onde aparece). **Códigos de erro.** Nenhum.
 
 **Para mudar.** Regra do alerta, do atraso e de onde o cronômetro parte: `situacaoDoCliente`
-(para contar a partir do clique em “Confirmar”, troque `ultimo_pagamento_em` pela data da decisão).
+(para voltar a contar da data do pagamento, troque `ultima_confirmacao_em` por `ultimo_pagamento_em`).
 Dias de antecipação: `ANTECIPACAO_DIAS`. Prazo geral: tela **Ajustes**. Formato do texto do cronômetro: `tempoDesde`.
 
 **Teste.** `node --test --test-name-pattern="B3" testes/b-c-d.test.js testes/recibo-e-contador.test.js`

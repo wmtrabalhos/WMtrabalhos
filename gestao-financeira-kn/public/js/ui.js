@@ -103,38 +103,29 @@ export function mesVizinho(mes, passo) {
 }
 
 // ---------- Cronômetro do cliente (etapa B3)
-// Tempo desde o último pagamento confirmado (ou desde o cadastro), pelo relógio do aparelho.
-//   com horário:  "há 00:06:32"  ·  "há 1 dia e 00:56:12"   (horas:minutos:segundos, andando ao vivo)
-//   só com data:  "hoje"  ·  "há 1 dia"  ·  "há 12 dias"     (pagamento lançado sem hora)
+// Tempo desde a última confirmação de pagamento (ou desde o cadastro), pelo relógio do aparelho:
+//   "há 00:06:32"  ·  "há 1 dia e 00:56:12"   (horas:minutos:segundos, andando ao vivo)
 const dois = (n) => String(n).padStart(2, '0');
 export function partesDoTempo(iso) {
   const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
   return { dias: Math.floor(s / 86400), horas: Math.floor((s % 86400) / 3600), minutos: Math.floor((s % 3600) / 60), segundos: s % 60, total_segundos: s };
 }
-export function tempoDesde(iso, soData) {
-  if (soData) {
-    const dia = (t) => Math.floor((t + FUSO_MS) / 86400000);
-    const dias = Math.max(0, dia(Date.now()) - dia(new Date(iso).getTime()));
-    return dias === 0 ? 'hoje' : `há ${dias} dia${dias === 1 ? '' : 's'}`;
-  }
+export function tempoDesde(iso) {
   const t = partesDoTempo(iso);
   const relogio = `${dois(t.horas)}:${dois(t.minutos)}:${dois(t.segundos)}`;
   return t.dias ? `há ${t.dias} dia${t.dias === 1 ? '' : 's'} e ${relogio}` : `há ${relogio}`;
 }
-function tempoFalado(iso, soData) {
-  if (soData) return tempoDesde(iso, true);
+function tempoFalado(iso) {
   const t = partesDoTempo(iso);
   return `há ${t.dias} dia${t.dias === 1 ? '' : 's'}, ${t.horas} hora${t.horas === 1 ? '' : 's'} e ${t.minutos} minuto${t.minutos === 1 ? '' : 's'}`;
 }
 // Elemento que mostra o cronômetro e anda sozinho. "contador" é o que a etapa B3 devolve.
 export function cronometro(contador, classe = '') {
-  const no = el('strong', { class: 'cronometro ' + classe, 'data-desde': contador.desde, 'data-so-data': contador.so_data ? '1' : null,
-    title: tempoFalado(contador.desde, contador.so_data), text: tempoDesde(contador.desde, contador.so_data) });
-  return no;
+  return el('strong', { class: 'cronometro ' + classe, 'data-desde': contador.desde, title: tempoFalado(contador.desde), text: tempoDesde(contador.desde) });
 }
 function andarCronometros() {
   for (const no of document.querySelectorAll('[data-desde]')) {
-    const texto = tempoDesde(no.dataset.desde, no.dataset.soData === '1');
+    const texto = tempoDesde(no.dataset.desde);
     if (no.textContent !== texto) no.textContent = texto;
   }
   // barra "falta X para o aviso" da ficha do cliente

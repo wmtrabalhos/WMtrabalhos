@@ -137,7 +137,7 @@ ctx.lancarAMao = function (clienteId) {
     const cliente = await seletorDeCliente(clienteId);
     const valor = el('input', { class: 'campo', type: 'text', inputmode: 'decimal', placeholder: '0,00' });
     const data = el('input', { class: 'campo', type: 'date', value: hojeLocal(), max: hojeLocal() });
-    // A hora já vem com o horário de agora: assim o cronômetro do cliente começa do zero.
+    // A hora já vem com o horário de agora (vai para o registro e para o recibo).
     // Mudando a data para outro dia, a hora é apagada (pode ser digitada, se souber).
     const hora = el('input', { class: 'campo', type: 'time', value: horaLocal() });
     data.addEventListener('change', () => { hora.value = data.value === hojeLocal() ? horaLocal() : ''; });

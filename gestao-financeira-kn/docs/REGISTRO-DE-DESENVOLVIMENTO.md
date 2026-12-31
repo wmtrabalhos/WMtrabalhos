@@ -25,7 +25,7 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 | 30/12/2026 | Hospedagem preparada para **Cloudflare Workers + D1**. | Escolha técnica **ainda não confirmada pelo contratante** — depende da conta dele. |
 | 30/12/2026 | Leitura dos comprovantes pelo **Claude (API da Anthropic)**, modelo padrão `claude-opus-5-6`, trocável por configuração. | Escolha técnica; **modelo e custo a confirmar** (ver PUBLICACAO.md). |
 | 30/12/2026 | A ferramenta **emite recibo** do pagamento confirmado. | Pedido do contratante depois do primeiro teste. |
-| 30/12/2026 | O cronômetro do cliente conta a partir da **data e hora do pagamento**, não do clique em “Confirmar”. | Escolha técnica **a confirmar pelo contratante** (ver B3). |
+| 31/12/2026 | O cronômetro do cliente **zera no clique em “Confirmar”**. | Decisão do contratante. Substitui a escolha técnica de 30/12, que contava da data e hora do pagamento (ver B3). |
 | 30/12/2026 | Na tela de Ajustes nada depende de botão “Salvar”: cada campo se grava sozinho. | Escolha técnica, a partir de uma falha vista no teste. |
 | 30/12/2026 | Depois de qualquer alteração, a tela e **todas** as janelas abertas são atualizadas. | Escolha técnica, a partir de uma falha vista no teste. |
 
@@ -172,6 +172,8 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 
 **30/12/2026 — ajuste.** O saldo passou a guardar se o último pagamento confirmado tinha horário (`ultimo_pagamento_so_data`), para o cronômetro (B3). A conta do saldo não mudou. Arquivo: `b2-saldo.js`. Teste: `testes/recibo-e-contador.test.js`.
 
+**31/12/2026 — data da última confirmação.** O saldo passou a guardar `ultima_confirmacao_em` (o último clique em “Confirmar” entre os pagamentos verdes), de onde o cronômetro parte (B3). O campo `ultimo_pagamento_so_data`, de ontem, deixou de existir. Fichas gravadas antes desta mudança são recalculadas sozinhas na primeira leitura (`fichaEmDia`). A conta do saldo não mudou. Arquivos: `b2-saldo.js`, `b1-ficha.js`. Teste: `testes/recibo-e-contador.test.js` (“ficha gravada antes desta regra…”).
+
 ## B3 — Contador e alerta
 
 **30/12/2026 — construção.**
@@ -190,6 +192,14 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 - **Decisão que ficou comigo e precisa de confirmação:** manter a conta a partir da hora do pagamento. Para o escritório, “há quanto tempo o cliente não paga” é o tempo desde o pagamento. Se a dona preferir contar do clique, a troca é em um ponto (ver MAPA, B3, “Para mudar”).
 - Arquivos: `src/processos/b-clientes/b3-contador.js`, `b2-saldo.js`, `src/base/datas.js` (`proximoVencimento`), `public/js/ui.js` (`tempoDesde`, `cronometro`), `public/js/tela-clientes.js`.
 - Testes: `testes/recibo-e-contador.test.js` (com e sem hora; “vence hoje”; próximo vencimento) e `testes/b-c-d.test.js` (ajustado para pagamento com hora). No navegador: o texto do cronômetro muda sozinho em 1,3 s.
+
+**31/12/2026 — o cronômetro zera no clique em “Confirmar” (decisão do contratante)**
+- Motivo: perguntei ontem de onde a conta devia partir; a resposta dele, por escrito: “o cronômetro tem que zerar no clique em confirmar”.
+- O que mudou: a conta parte do momento da confirmação (`decisao.em` do pagamento verde confirmado por último), e não mais da data do comprovante. Com isso a regra de “pagamento sem horário conta em dias inteiros”, de ontem, deixou de existir: toda confirmação tem hora. Negar ou reabrir a última confirmação volta para a anterior; confirmar de novo zera outra vez. A ficha passou a dizer “Confirmado em … O cronômetro zera a cada clique em ‘Confirmar pagamento’”.
+- O que **não** mudou: o vencimento continua olhando a data do pagamento (um pagamento feito no dia 5 e confirmado no dia 8 vale para o vencimento do dia 5). O alerta de “dias sem pagar” segue o cronômetro, ou seja, agora conta da confirmação.
+- Consequência a saber: se a dona demorar a confirmar, o tempo “sem pagar” fica menor do que o tempo real desde o pagamento.
+- Arquivos: `src/processos/b-clientes/b3-contador.js`, `b2-saldo.js`, `b1-ficha.js`, `public/js/ui.js`, `public/js/tela-clientes.js`, `public/estilo.css`.
+- Testes: `testes/recibo-e-contador.test.js` (“o cronômetro zera no clique em Confirmar…”: Pix da véspera confirmado depois, segundo pagamento, negar, reconfirmar, ficha antiga) e `testes/b-c-d.test.js`. No navegador: comprovante de dias antes, confirmado na hora, mostra `há 00:00:0x` (`npm run teste:conferir`).
 
 ---
 
@@ -306,8 +316,7 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 2. **Leitura:** criar a chave da Anthropic e escolher o modelo (custo × qualidade × retenção de dados).
 3. **WhatsApp:** escolher o caminho (número dedicado ou coexistência) e fazer os testes reais.
 4. **Regras a confirmar com a dona:** prazo padrão do alerta (30 dias), se o lançamento à mão deve entrar já confirmado, se ela recebe nas duas contas (a do escritório e a pessoal) como rotina.
-5. **Cronômetro:** confirmar se conta a partir da hora do pagamento (como está) ou do clique em “Confirmar”.
-6. **Recibo:** a dona precisa rever o texto, preencher quem assina (nome, OAB, CPF/CNPJ, cidade) e dizer se o saldo do contrato deve aparecer.
+5. **Recibo:** a dona precisa rever o texto, preencher quem assina (nome, OAB, CPF/CNPJ, cidade) e dizer se o saldo do contrato deve aparecer.
 
 ---
 

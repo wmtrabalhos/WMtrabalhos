@@ -1,24 +1,23 @@
 // PROCESSO B — CLIENTES · ETAPA B3 — CONTADOR E ALERTA
-// O contador mostra há quanto tempo o cliente fez o último pagamento CONFIRMADO.
-// Ele conta a partir da DATA E HORA DO PAGAMENTO (a que está no comprovante), não do
-// momento do clique em "Confirmar": se o cliente pagou ontem e a confirmação foi hoje,
-// o contador já nasce com um dia. Um pagamento novo confirmado reinicia a contagem.
+// O cronômetro mostra há quanto tempo foi a última CONFIRMAÇÃO de pagamento do cliente.
+// Ele ZERA NO CLIQUE EM "CONFIRMAR" (decisão do contratante em 31/12/2026): não importa a data
+// que está no comprovante. Um Pix feito ontem e confirmado agora deixa o cronômetro em zero.
 //
-//   - pagamento com horário (Pix, comprovante): dias, horas e minutos
-//   - pagamento só com a data (lançado à mão sem hora): dias inteiros ("hoje", "há 2 dias")
-//   - cliente sem nenhum pagamento: conta desde o cadastro
+//   - cada pagamento confirmado zera o cronômetro (lançado à mão já confirmado também)
+//   - negar ou reabrir o mais novo volta a conta para a confirmação anterior
+//   - cliente sem nenhum pagamento confirmado: conta desde o cadastro
 //
-// O alerta acende quando o contador passa do limite de dias (o da ficha ou o geral dos Ajustes)
+// O alerta acende quando o cronômetro passa do limite de dias (o da ficha ou o geral dos Ajustes)
 // e ainda há saldo em aberto.
 //
-// Vencimento é opcional. Quando a ficha tem dia de vencimento:
+// Vencimento é opcional e olha a DATA DO PAGAMENTO, não a da confirmação. Quando a ficha tem dia de vencimento:
 //   - "vence hoje" no próprio dia, se ainda não houve pagamento para ele
-//   - "em atraso" a partir do dia seguinte, se não houve pagamento confirmado desde
+//   - "em atraso" a partir do dia seguinte, se não houve pagamento confirmado com data desde
 //     10 dias antes do vencimento (pagamento adiantado até 10 dias vale para aquele vencimento)
 //
 // Esta etapa não lança erros.
 //
-// PARA MUDAR A REGRA DO CONTADOR, DO ALERTA OU DO ATRASO: é só aqui.
+// PARA MUDAR A REGRA DO CRONÔMETRO, DO ALERTA OU DO ATRASO: é só aqui.
 
 import { decorrido, dataLocalDe, ultimoVencimento, proximoVencimento, somarDias, diasEntre } from '../../base/datas.js';
 import { saldoDe } from './b2-saldo.js';
@@ -28,15 +27,9 @@ export const ANTECIPACAO_DIAS = 10;
 export function situacaoDoCliente(cliente, ajustes, agora) {
   const saldo = saldoDe(cliente);
   const hoje = dataLocalDe(agora);
-  const semPagamento = !cliente.ultimo_pagamento_em;
-  const desde = cliente.ultimo_pagamento_em || cliente.criado_em;
-  const soData = !semPagamento && !!cliente.ultimo_pagamento_so_data;
-
-  let tempo = decorrido(desde, agora) || { dias: 0, horas: 0, minutos: 0, total_minutos: 0 };
-  if (soData) {
-    const dias = Math.max(0, diasEntre(dataLocalDe(desde), hoje));
-    tempo = { dias, horas: 0, minutos: 0, total_minutos: dias * 24 * 60 };
-  }
+  const semPagamento = !cliente.ultima_confirmacao_em;
+  const desde = cliente.ultima_confirmacao_em || cliente.criado_em;
+  const tempo = decorrido(desde, agora) || { dias: 0, horas: 0, minutos: 0, total_minutos: 0 };
   const limite = cliente.alerta_dias || ajustes.alerta_dias || 30;
   const devendo = saldo.em_aberto_centavos > 0;
 
@@ -61,7 +54,7 @@ export function situacaoDoCliente(cliente, ajustes, agora) {
 
   return {
     saldo,
-    contador: { desde, sem_pagamento: semPagamento, so_data: soData, ...tempo },
+    contador: { desde, sem_pagamento: semPagamento, ...tempo },
     limite_dias: limite,
     alerta: devendo && tempo.dias >= limite,
     vencimento,

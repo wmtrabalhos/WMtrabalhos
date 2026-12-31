@@ -247,9 +247,11 @@ try {
   const antes = await folha().locator('.cronometro-grande').innerText();
   await page.waitForTimeout(1300);
   assert.notEqual(await folha().locator('.cronometro-grande').innerText(), antes, 'o cronômetro anda sozinho, segundo a segundo');
-  assert.match(antes, /^há (\d+ dias? e )?\d\d:\d\d:\d\d$/);
+  // o comprovante é de 28/12 e foi confirmado agora há pouco: o cronômetro parte do clique em Confirmar
+  assert.match(antes, /^há 00:0\d:\d\d$/, 'o cronômetro zera no clique em Confirmar, não na data do comprovante');
+  await folha().getByText('O cronômetro zera a cada clique em “Confirmar pagamento”.').waitFor();
   await foto('teste-4-ficha-do-cliente');
-  ok(`ficha do cliente: cronômetro ao vivo ("${antes}") a partir da hora do pagamento`);
+  ok(`ficha do cliente: cronômetro ao vivo ("${antes}"), zerado no clique em Confirmar (o comprovante é de dias antes)`);
 
   await folha().locator('.cartao-lancamento.estado-verde').click();
   await folha().getByRole('button', { name: 'Emitir recibo' }).click();

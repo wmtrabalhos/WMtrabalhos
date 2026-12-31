@@ -241,6 +241,7 @@ try {
   const relogio = await folha().locator('.cronometro-grande').innerText();
   await page.waitForTimeout(1300);
   assert.notEqual(await folha().locator('.cronometro-grande').innerText(), relogio, 'o cronômetro anda sozinho');
+  assert.match(relogio, /^há 00:0\d:\d\d$/, 'o cronômetro zera no clique em Confirmar, não na data do comprovante');
   await foto('11-ficha-do-cliente');
   // negar um pagamento aberto de dentro da ficha: a ficha, por baixo, tem de mostrar o saldo novo
   await folha().locator('.cartao-lancamento.estado-verde').first().click();

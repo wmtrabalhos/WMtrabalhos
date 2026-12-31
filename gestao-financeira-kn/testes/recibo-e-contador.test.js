@@ -122,46 +122,74 @@ test('A8: sem dados de quem assina, usa o nome do escritório; saldo pode ser es
   assert.equal(r.saldo, null);
 });
 
-test('B2/B3: pagamento só com data conta em dias inteiros; com hora, começa do horário do pagamento', async () => {
+test('B2/B3: o cronômetro zera no clique em Confirmar, e não na hora do pagamento', async () => {
   const f = criarFerramenta({ agora: '2026-12-30T23:28:00Z' }); // 20h28 em Brasília
   await f.instalar();
   const c = await f.criarCliente({ nome: 'Maria Teste da Silva', valor_combinado: '1.000,00' });
+  const ficha = async () => (await f.pedir('GET', '/api/clientes/' + c.id)).dados.cliente;
+  const relogio = (s) => [s.contador.dias, s.contador.horas, s.contador.minutos];
 
-  // lançado à mão hoje, sem hora: "hoje", e não 8 horas (antes contava desde o meio-dia)
-  const semHora = (await f.pedir('POST', '/api/lancamentos/manual', { valor: '100', data: '2026-12-30', cliente_id: c.id, ja_confirmado: true })).dados.lancamento;
-  let s = (await f.pedir('GET', '/api/clientes/' + c.id)).dados.cliente;
-  assert.equal(s.contador.so_data, true);
-  assert.deepEqual([s.contador.dias, s.contador.horas, s.contador.minutos], [0, 0, 0]);
+  // comprovante de um Pix feito na véspera (29/12 às 19h29) entra em amarelo: o cronômetro não muda
+  const pix = (await f.pedir('POST', '/api/lancamentos/manual', { valor: '340', data: '2026-12-29', hora: '19:29', tipo: 'pix', cliente_id: c.id })).dados.lancamento;
+  assert.equal(pix.estado, 'amarelo');
+  let s = await ficha();
+  assert.equal(s.contador.sem_pagamento, true);
+  assert.equal(s.contador.desde, s.criado_em);
+
+  // confirmado uma hora depois: zero, mesmo com o pagamento sendo do dia anterior (o caso relatado no teste)
+  f.relogio.agora = new Date('2026-12-31T00:25:00Z');
+  assert.equal((await f.pedir('POST', `/api/lancamentos/${pix.id}/confirmar`, {})).status, 200);
+  s = await ficha();
+  assert.equal(s.contador.sem_pagamento, false);
+  assert.equal(s.contador.desde, '2026-12-31T00:25:00.000Z');
+  assert.deepEqual(relogio(s), [0, 0, 0]);
+  assert.equal(s.ultimo_pagamento_em, '2026-12-29T22:29:00.000Z'); // a data do pagamento continua guardada
+  f.relogio.agora = new Date('2026-12-31T02:21:00Z');
+  assert.deepEqual(relogio(await ficha()), [0, 1, 56]);
+
+  // outro pagamento, antigo e sem hora, lançado à mão já confirmado: zera de novo
   f.relogio.agora = new Date('2027-01-02T12:00:00Z');
-  s = (await f.pedir('GET', '/api/clientes/' + c.id)).dados.cliente;
-  assert.deepEqual([s.contador.dias, s.contador.horas, s.contador.minutos], [3, 0, 0]);
+  const antigo = (await f.pedir('POST', '/api/lancamentos/manual', { valor: '100', data: '2026-12-20', cliente_id: c.id, ja_confirmado: true })).dados.lancamento;
+  s = await ficha();
+  assert.deepEqual(relogio(s), [0, 0, 0]);
+  assert.equal(s.ultimo_pagamento_em, '2026-12-29T22:29:00.000Z'); // o mais recente pela data do pagamento ainda é o Pix
 
-  // lançado à mão com a hora (a tela preenche a hora atual): conta a partir dela
-  f.relogio.agora = new Date('2027-01-02T23:28:00Z');
-  await f.pedir('POST', '/api/lancamentos/manual', { valor: '100', data: '2027-01-02', hora: '20:27', cliente_id: c.id, ja_confirmado: true });
-  s = (await f.pedir('GET', '/api/clientes/' + c.id)).dados.cliente;
-  assert.equal(s.contador.so_data, false);
-  assert.deepEqual([s.contador.dias, s.contador.horas, s.contador.minutos], [0, 0, 1]);
-
-  // negando o pagamento mais novo, o saldo e o contador voltam para o anterior (o caso relatado no teste)
-  const lista = (await f.pedir('GET', '/api/clientes/' + c.id)).dados.lancamentos;
-  const novo = lista.find((l) => l.hora_local);
-  await f.pedir('POST', `/api/lancamentos/${novo.id}/reabrir`);
-  await f.pedir('POST', `/api/lancamentos/${novo.id}/negar`, {});
-  s = (await f.pedir('GET', '/api/clientes/' + c.id)).dados.cliente;
-  assert.equal(s.saldo.pago_centavos, 10000);
+  // negando o que foi confirmado por último, o saldo e o cronômetro voltam para a confirmação anterior
+  f.relogio.agora = new Date('2027-01-02T13:00:00Z');
+  await f.pedir('POST', `/api/lancamentos/${antigo.id}/reabrir`);
+  await f.pedir('POST', `/api/lancamentos/${antigo.id}/negar`, {});
+  s = await ficha();
+  assert.equal(s.saldo.pago_centavos, 34000);
   assert.equal(s.qtd_pagamentos, 1);
-  assert.equal(s.contador.so_data, true);
-  assert.equal(s.contador.dias, 3);
-  assert.equal(semHora.hora_local, null);
+  assert.equal(s.contador.desde, '2026-12-31T00:25:00.000Z');
+  assert.equal(s.contador.dias, 2);
+
+  // reabrir e confirmar de novo o mesmo pagamento também zera
+  await f.pedir('POST', `/api/lancamentos/${pix.id}/reabrir`);
+  assert.equal((await ficha()).contador.sem_pagamento, true);
+  await f.pedir('POST', `/api/lancamentos/${pix.id}/confirmar`, {});
+  s = await ficha();
+  assert.equal(s.contador.desde, '2027-01-02T13:00:00.000Z');
+  assert.deepEqual(relogio(s), [0, 0, 0]);
+
+  // ficha gravada antes desta regra (sem a data da confirmação) se corrige sozinha, na lista e na ficha
+  const guardada = await f.gaveta.ler('clientes', c.id);
+  delete guardada.ultima_confirmacao_em;
+  guardada.ultimo_pagamento_so_data = false;
+  await f.gaveta.gravar('clientes', guardada);
+  const naLista = (await f.pedir('GET', '/api/clientes')).dados.find((x) => x.id === c.id);
+  assert.equal(naLista.contador.desde, '2027-01-02T13:00:00.000Z');
+  await f.gaveta.gravar('clientes', guardada);
+  assert.equal((await ficha()).contador.desde, '2027-01-02T13:00:00.000Z');
+  assert.equal('ultimo_pagamento_so_data' in (await f.gaveta.ler('clientes', c.id)), false);
 
   // negando o único que sobrou: volta a "sem pagamento", contando desde o cadastro
-  await f.pedir('POST', `/api/lancamentos/${semHora.id}/reabrir`);
-  await f.pedir('POST', `/api/lancamentos/${semHora.id}/negar`, {});
-  s = (await f.pedir('GET', '/api/clientes/' + c.id)).dados.cliente;
+  await f.pedir('POST', `/api/lancamentos/${pix.id}/reabrir`);
+  await f.pedir('POST', `/api/lancamentos/${pix.id}/negar`, {});
+  s = await ficha();
   assert.equal(s.saldo.pago_centavos, 0);
   assert.equal(s.contador.sem_pagamento, true);
-  assert.equal(s.contador.so_data, false);
+  assert.equal(s.contador.desde, s.criado_em);
 });
 
 test('B3: no dia do vencimento é "vence hoje"; atraso só a partir do dia seguinte', async () => {

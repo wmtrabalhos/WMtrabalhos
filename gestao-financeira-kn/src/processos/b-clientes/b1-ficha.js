@@ -9,6 +9,7 @@ import { novoId, registrarHistorico } from '../../base/comum.js';
 import { lerValor } from '../../base/dinheiro.js';
 import { limpar, normalizarNome, mascararDocumento, soDigitos } from '../../base/texto.js';
 import { situacaoDoCliente } from './b3-contador.js';
+import { fichaEmDia } from './b2-saldo.js';
 import { lerAjustes } from '../d-acesso/d2-ajustes.js';
 
 function inteiroOuNada(v, min, max) {
@@ -61,7 +62,7 @@ export async function criarCliente(amb, campos = {}) {
     nome, documento: null, telefone: null, assunto: null,
     valor_combinado_centavos: 0, parcela_centavos: null, dia_vencimento: null, alerta_dias: null,
     observacao: null, pagadores: [], arquivado: false,
-    total_pago_centavos: 0, a_confirmar_centavos: 0, qtd_pagamentos: 0, ultimo_pagamento_em: null,
+    total_pago_centavos: 0, a_confirmar_centavos: 0, qtd_pagamentos: 0, ultimo_pagamento_em: null, ultima_confirmacao_em: null,
   };
   aplicarCampos(cliente, campos);
   await amb.gaveta.gravar('clientes', cliente);
@@ -100,7 +101,7 @@ export function comSituacao(cliente, ajustes, agora) {
 export async function listarClientes(amb, { arquivados } = {}) {
   const ajustes = await lerAjustes(amb);
   const agora = amb.agora();
-  const todos = await amb.gaveta.listar('clientes');
+  const todos = await Promise.all((await amb.gaveta.listar('clientes')).map((c) => fichaEmDia(amb, c)));
   return todos
     .filter((c) => !!c.arquivado === !!arquivados)
     .map((c) => comSituacao(c, ajustes, agora))
@@ -114,7 +115,7 @@ export async function listarClientes(amb, { arquivados } = {}) {
 }
 
 export async function fichaCompleta(amb, id) {
-  const cliente = await obterCliente(amb, id);
+  const cliente = await fichaEmDia(amb, await obterCliente(amb, id));
   const ajustes = await lerAjustes(amb);
   const lancamentos = await amb.gaveta.listar('lancamentos', { cliente_id: id });
   const historico = await amb.gaveta.listar('historico', { alvo_id: id }, { limite: 30 });

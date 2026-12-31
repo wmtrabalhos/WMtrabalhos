@@ -241,8 +241,7 @@ textarea.campo { resize: vertical; }
 /* Cronômetro: tempo desde o último pagamento, andando ao vivo */
 .cronometro { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pulso { width: .55rem; height: .55rem; border-radius: 50%; background: var(--verde); flex: none; box-shadow: 0 0 0 0 color-mix(in srgb, var(--verde) 60%, transparent); }
-.pulso.parado { background: var(--tinta-2); opacity: .55; }
-.em-alerta .pulso:not(.parado) { background: var(--vermelho); }
+.em-alerta .pulso { background: var(--vermelho); }
 .contador-grande { display: grid; gap: .3rem; padding: 1rem 1.100rem; border-radius: var(--raio); background: var(--superficie-2); }
 .contador-grande.em-alerta { background: var(--vermelho-fundo); }
 .contador-linha { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; }
@@ -403,7 +402,7 @@ dialog #avisos { bottom: calc(7.200rem + env(safe-area-inset-bottom)); }
   @keyframes aviso-entra { from { transform: translateY(16px) scale(.96); opacity: 0; } }
   @keyframes aviso-sai { to { transform: translateY(10px); opacity: 0; } }
 
-  .pulso:not(.parado) { animation: pulsar 2s ease-out infinite; }
+  .pulso { animation: pulsar 2s ease-out infinite; }
   @keyframes pulsar { 70% { box-shadow: 0 0 0 .5rem transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
   .ladrilho-valor.mudou { animation: destacar .9s ease-out; }
   @keyframes destacar { 30% { transform: scale(1.06); } }

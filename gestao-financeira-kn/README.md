@@ -12,8 +12,8 @@ Cada comprovante que chega entra como **hipótese, em amarelo**. A dona do escri
 
 Não há leitura de extrato bancário: a confirmação é sempre dela.
 
-Além disso: ficha de cada cliente com valor combinado, pago e em aberto; cronômetro ao vivo desde o
-último pagamento, com alerta; **recibo numerado** de cada pagamento confirmado (texto, PDF ou imagem);
+Além disso: ficha de cada cliente com valor combinado, pago e em aberto; cronômetro ao vivo que zera a
+cada pagamento confirmado, com alerta; **recibo numerado** de cada pagamento confirmado (texto, PDF ou imagem);
 saídas lançadas à mão; balanço do mês.
 
 ![Painel](docs/telas/09-painel.png)

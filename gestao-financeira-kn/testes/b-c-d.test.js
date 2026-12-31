@@ -40,12 +40,15 @@ test('B2 e B3: saldo, contador de dias/horas/minutos, alerta e quitação', asyn
   assert.deepEqual([s.contador.dias, s.contador.horas, s.contador.minutos], [3, 2, 5]);
   assert.equal(s.alerta, false);
 
-  // pagou 400 no dia 05/12 às 11h30 (hora informada): o contador recomeça a partir da hora do pagamento
-  await pagar(f, c, { valor: '400', data: '2026-12-05', hora: '11:30' });
-  f.relogio.agora = new Date('2026-12-06T18:00:00Z'); // 1 dia, 3 h e 30 min depois
+  // pagou 400 no dia 03/12; o pagamento foi confirmado em 05/12 às 11h30: o cronômetro parte da confirmação
+  f.relogio.agora = new Date('2026-12-05T14:30:00Z');
+  await pagar(f, c, { valor: '400', data: '2026-12-03', hora: '09:00' });
+  s = (await f.pedir('GET', '/api/clientes/' + c.id)).dados.cliente;
+  assert.equal(s.contador.total_minutos, 0);
+  f.relogio.agora = new Date('2026-12-06T18:00:00Z'); // 1 dia, 3 h e 30 min depois da confirmação
   s = (await f.pedir('GET', '/api/clientes/' + c.id)).dados.cliente;
   assert.equal(s.contador.sem_pagamento, false);
-  assert.equal(s.contador.so_data, false);
+  assert.equal(s.contador.desde, '2026-12-05T14:30:00.000Z');
   assert.deepEqual([s.contador.dias, s.contador.horas, s.contador.minutos], [1, 3, 30]);
   assert.equal(s.saldo.em_aberto_centavos, 60000);
   assert.equal(s.alerta, false);
@@ -71,7 +74,7 @@ test('B2 e B3: saldo, contador de dias/horas/minutos, alerta e quitação', asyn
   // novo pagamento zera o contador e apaga o alerta
   await pagar(f, c, { valor: '100', data: '2027-01-04' });
   s = (await f.pedir('GET', '/api/clientes/' + c.id)).dados.cliente;
-  assert.equal(s.contador.dias, 0);
+  assert.equal(s.contador.total_minutos, 0);
   assert.equal(s.alerta, false);
 
   // quitou: mesmo muito tempo depois, não há alerta

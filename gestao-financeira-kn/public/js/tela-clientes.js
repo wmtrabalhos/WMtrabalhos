@@ -6,7 +6,7 @@ import { cartaoLancamento } from './tela-lancamentos.js';
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-// Uma linha da lista de clientes: nome, cronômetro desde o último pagamento, saldo e avisos.
+// Uma linha da lista de clientes: nome, cronômetro desde a última confirmação, saldo e avisos.
 export function linhaCliente(c) {
   const s = c.saldo;
   const pct = s.combinado_centavos ? Math.min(100, Math.round((s.pago_centavos / s.combinado_centavos) * 100)) : 0;
@@ -18,8 +18,8 @@ export function linhaCliente(c) {
       atraso ? el('span', { class: 'marca marca-atencao' }, icone('alerta'), `vencimento atrasado há ${plural(v.dias_de_atraso, 'dia', 'dias')}`) : null,
       v && v.vence_hoje ? el('span', { class: 'marca marca-hoje' }, icone('calendario'), 'vence hoje') : null),
     el('span', { class: 'cliente-contador' },
-      el('span', { class: 'pulso' + (c.contador.so_data ? ' parado' : ''), 'aria-hidden': 'true' }),
-      el('span', { text: c.contador.sem_pagamento ? 'nenhum pagamento · cadastrado ' : 'último pagamento ' }),
+      el('span', { class: 'pulso', 'aria-hidden': 'true' }),
+      el('span', { text: c.contador.sem_pagamento ? 'nenhum pagamento · cadastrado ' : 'pagamento confirmado ' }),
       cronometro(c.contador)),
     el('span', { class: 'cliente-saldo' },
       s.quitado ? el('strong', { class: 'quitado', text: 'Quitado' }) : el('strong', { text: reais(s.em_aberto_centavos) + ' em aberto' }),
@@ -95,10 +95,8 @@ ctx.abrirCliente = function (id) {
     const devendo = s.em_aberto_centavos > 0;
 
     const explicaRelogio = k.sem_pagamento
-      ? `Cadastrado em ${instanteBR(c.criado_em)}. O cronômetro recomeça quando um pagamento for confirmado.`
-      : k.so_data
-        ? `Pago em ${instanteBR(c.ultimo_pagamento_em).split(' às ')[0]}, lançado sem horário: a conta é em dias inteiros.`
-        : `Pago em ${instanteBR(c.ultimo_pagamento_em)}. O cronômetro conta desde a hora do pagamento, e não do clique em confirmar.`;
+      ? `Cadastrado em ${instanteBR(c.criado_em)}. O cronômetro zera quando um pagamento for confirmado.`
+      : `Confirmado em ${instanteBR(k.desde)}. O cronômetro zera a cada clique em “Confirmar pagamento”.`;
 
     juntar(corpo,
       c.alerta ? el('div', { class: 'aviso aviso-grave' }, icone('alerta'), el('span', { text: `Há ${plural(k.dias, 'dia', 'dias')} sem pagamento confirmado (o aviso é a partir de ${plural(c.limite_dias, 'dia', 'dias')}).` })) : null,
@@ -107,10 +105,10 @@ ctx.abrirCliente = function (id) {
 
       el('div', { class: 'contador-grande' + (c.alerta ? ' em-alerta' : '') },
         el('div', { class: 'contador-linha' },
-          el('span', { class: 'pulso' + (k.so_data ? ' parado' : ''), 'aria-hidden': 'true' }),
+          el('span', { class: 'pulso', 'aria-hidden': 'true' }),
           el('span', { class: 'contador-rotulo', text: k.sem_pagamento ? 'Nenhum pagamento confirmado · cadastrado' : 'Último pagamento confirmado' }),
           cronometro(k, 'cronometro-grande')),
-        k.so_data ? null : el('small', { class: 'contador-legenda', text: 'horas : minutos : segundos' }),
+        el('small', { class: 'contador-legenda', text: 'horas : minutos : segundos' }),
         el('small', { text: explicaRelogio }),
         devendo ? el('div', { class: 'meta' },
           el('span', { class: 'barra' }, el('span', { class: 'barra-cheia barra-meta', 'data-meta-desde': k.desde, 'data-meta-dias': String(c.limite_dias),
