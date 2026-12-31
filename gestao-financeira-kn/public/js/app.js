@@ -8,6 +8,7 @@ import { telaClientes } from './tela-clientes.js';
 import { telaSaidas } from './tela-saidas.js';
 import { telaAjustes, ajustesGravados } from './tela-ajustes.js';
 import './tela-recibo.js';
+import { registrarServico, blocoInstalar } from './instalar.js';
 
 const TELAS = {
   painel: { rotulo: 'Painel', montar: telaPainel },
@@ -73,7 +74,8 @@ function telaDeAcesso(titulo, explicacao, campos, rotuloBotao, enviar) {
   const form = el('form', { class: 'acesso' },
     el('div', { class: 'marca-topo' }, el('span', { class: 'sigla', text: 'KN' }), el('div', {}, el('strong', { text: 'Gestão Financeira KN' }))),
     el('h1', { text: titulo }), el('p', { class: 'explica', text: explicacao }), campos,
-    el('button', { class: 'botao botao-primario botao-cheio', type: 'submit' }, rotuloBotao));
+    el('button', { class: 'botao botao-primario botao-cheio', type: 'submit' }, rotuloBotao),
+    blocoInstalar());
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const b = form.querySelector('button[type=submit]');
@@ -110,7 +112,9 @@ function telaEntrar() {
     async () => { await api('POST', '/api/entrar', { senha: senha.value }); });
 }
 
+let servicoLigado = false;
 async function iniciar() {
+  if (!servicoLigado) { servicoLigado = true; registrarServico(); }
   try {
     ctx.estado = await api('GET', '/api/estado');
   } catch (e) {

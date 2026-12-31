@@ -183,6 +183,7 @@ try {
   await page.getByLabel('Cidade').fill('Cidade Exemplo');
   await page.getByLabel('Cidade').blur();
   await page.locator('.campo-grupo', { hasText: 'Cidade' }).locator('.estado-campo.salvo').waitFor();
+  assert.equal(await page.locator('details.instalar').count(), 0, 'dentro do Claude não há "Instalar no celular"');
   ok('ajustes: cada campo se grava sozinho; "3 dias" continua 3 depois de trocar de aba e voltar');
   await irPara('Clientes');
   for (const c of [{ nome: 'Maria Teste da Silva', total: '2.400,00' }, { nome: 'João Exemplo Souza', total: '1.800,00' }]) {

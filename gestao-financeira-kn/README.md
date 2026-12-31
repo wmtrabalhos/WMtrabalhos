@@ -14,13 +14,13 @@ Não há leitura de extrato bancário: a confirmação é sempre dela.
 
 Além disso: ficha de cada cliente com valor combinado, pago e em aberto; cronômetro ao vivo que zera a
 cada pagamento confirmado, com alerta; **recibo numerado** de cada pagamento confirmado (texto, PDF ou imagem);
-saídas lançadas à mão; balanço do mês.
+saídas lançadas à mão; balanço do mês. No celular, a ferramenta pode ser **instalada na tela inicial** e abre como aplicativo.
 
 ![Painel](docs/telas/09-painel.png)
 
 ## Situação (30/12/2026)
 
-- **Pronto e testado no computador:** todas as etapas e o painel — 43 testes automáticos e um teste de ponta a ponta no navegador (21 verificações, celular e computador).
+- **Pronto e testado no computador:** todas as etapas e o painel — 43 testes automáticos e um teste de ponta a ponta no navegador (23 verificações, celular e computador).
 - **Versão de teste:** a mesma ferramenta montada para abrir como página privada no Claude, sem hospedagem — ver [versao-de-teste/LEIA-ME.md](versao-de-teste/LEIA-ME.md).
 - **Ainda não feito:** publicação na internet (depende de conta de hospedagem), leitura real dos comprovantes pelo Claude (depende de chave de API) e entrada pelo WhatsApp com a Meta de verdade.
 

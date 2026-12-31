@@ -24,10 +24,12 @@ const ok = (texto) => { passos.push(texto); console.log('  ok  ' + texto); };
 
 await mkdir(fotos, { recursive: true });
 const navegador = await chromium.launch();
-const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', hasTouch: true, isMobile: true });
+const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', hasTouch: true, isMobile: true,
+  userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' });
 const page = await contexto.newPage();
 const problemas = [];
-page.on('console', (m) => { if (m.type() === 'error') problemas.push('console: ' + m.text()); });
+let semRede = false; // enquanto o teste desliga a internet de propósito, os erros de rede do console não contam
+page.on('console', (m) => { if (m.type() === 'error' && !semRede) problemas.push('console: ' + m.text()); });
 page.on('pageerror', (e) => problemas.push('erro na página: ' + e.message));
 const foto = async (nome) => {
   // espera os avisos rápidos sumirem para a foto sair limpa
@@ -55,6 +57,31 @@ try {
   await page.goto(BASE + '/');
   await page.getByRole('heading', { name: 'Primeiro acesso' }).waitFor();
   await foto('01-primeiro-acesso');
+
+  // ---------- instalar no celular: manifesto, ícones, serviço de página e passo a passo
+  const manifesto = await (await page.request.get(BASE + '/manifest.webmanifest')).json();
+  assert.equal(manifesto.display, 'standalone');
+  assert.equal(manifesto.start_url, '/');
+  const medida = async (caminho) => {
+    const r = await page.request.get(BASE + caminho);
+    assert.equal(r.status(), 200, caminho);
+    const b = await r.body(); // num PNG, largura e altura ficam nos bytes 16 a 23
+    return `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`;
+  };
+  const pngs = manifesto.icons.filter((i) => i.type === 'image/png');
+  for (const i of pngs) assert.equal(await medida(i.src), i.sizes, i.src);
+  assert.deepEqual(pngs.map((i) => `${i.sizes} ${i.purpose}`).sort(), ['192x192 any', '512x512 any', '512x512 maskable']);
+  assert.equal(await medida(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href')), '180x180');
+  assert.equal(await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then((r) => !!r.active), new Promise((f) => setTimeout(() => f(false), 8000))])), true, 'serviço de página ativo');
+  const cdp = await contexto.newCDPSession(page);
+  assert.deepEqual((await cdp.send('Page.getAppManifest')).errors, [], 'o navegador leu o manifesto sem erros');
+  const impedimentos = (await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.map((e) => e.errorId).filter((e) => e !== 'in-incognito');
+  assert.deepEqual(impedimentos, [], 'o navegador não vê impedimento para instalar');
+  await page.locator('details.instalar summary', { hasText: 'Instalar no celular' }).click();
+  await page.getByText('Escolha “Adicionar à tela inicial”').waitFor();
+  await foto('01b-instalar-no-celular');
+  await page.locator('details.instalar summary').click();
+  ok('instalar no celular: manifesto e ícones (192, 512, recortável e iPhone 180) servidos, serviço de página ativo, navegador sem impedimento, passo a passo na tela de entrada');
   await page.getByLabel('Chave de instalação').fill('chave-errada');
   await page.getByLabel('Seu nome').fill('Dona Teste');
   await page.getByLabel('Crie uma senha').fill(SENHA);
@@ -276,6 +303,20 @@ try {
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.getByRole('heading', { name: 'Painel' }).waitFor();
   ok('sair, senha errada (código D1-05) e entrar de novo');
+
+  // ---------- sem internet: aviso claro no lugar da tela de erro do navegador
+  await irPara('Ajustes');
+  await page.getByRole('heading', { name: 'Aplicativo no celular' }).waitFor();
+  await page.locator('.bloco .instalar-passos li').first().waitFor();
+  semRede = true;
+  await contexto.setOffline(true);
+  await page.reload().catch(() => {});
+  await page.getByRole('heading', { name: 'Sem internet' }).waitFor();
+  await contexto.setOffline(false);
+  await page.getByRole('link', { name: 'Tentar de novo' }).click();
+  await page.getByRole('heading', { name: 'Painel' }).waitFor();
+  semRede = false;
+  ok('Ajustes mostra "Aplicativo no celular"; sem internet aparece o aviso "Sem internet" e, com a volta da conexão, a ferramenta reabre');
 
   // ---------- tela de computador
   const grande = await navegador.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1, locale: 'pt-BR', storageState: await contexto.storageState() });

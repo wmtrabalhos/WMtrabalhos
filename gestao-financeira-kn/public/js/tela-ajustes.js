@@ -7,6 +7,7 @@
 import { api } from './api.js';
 import { ctx } from './contexto.js';
 import { el, icone, instanteBR, avisar, mostrarErro, perguntar, campo, botao, vazio, juntar } from './ui.js';
+import { blocoInstalar } from './instalar.js';
 
 // Gravações em fila (uma por vez, na ordem). A tela espera a fila antes de ler os ajustes de novo,
 // para nunca mostrar um valor antigo a quem troca de aba logo depois de digitar.
@@ -215,6 +216,13 @@ export async function telaAjustes(area) {
         avisar('Senha trocada. Os outros aparelhos foram desconectados.', 'ok');
       }, ''))));
   }
+
+  // ----- Instalar no celular (só na versão hospedada; ver public/js/instalar.js)
+  const instalar = blocoInstalar({ aberto: true });
+  if (instalar) juntar(area, el('section', { class: 'bloco' },
+    el('h2', { text: 'Aplicativo no celular' }),
+    el('p', { class: 'explica', text: 'A ferramenta pode ficar na tela inicial do celular, com ícone próprio, e abrir em tela cheia. Não ocupa espaço com dados: tudo continua guardado no servidor.' }),
+    instalar));
 
   // ----- Ocorrências: o código diz a etapa e o arquivo onde mexer
   juntar(area, el('section', { class: 'bloco' },

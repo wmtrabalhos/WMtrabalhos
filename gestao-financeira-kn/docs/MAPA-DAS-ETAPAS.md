@@ -59,6 +59,7 @@ BASE (Z): Z0 roteador (liga cada pedido da tela à etapa certa) · Z1 banco de d
 | Senha, sessão, bloqueio de aparelho | D1 | `src/processos/d-acesso/d1-acesso.js` | `public/js/app.js`, `tela-ajustes.js` |
 | Nome do escritório, contas favorecidas, prazo do alerta, dados de quem assina o recibo | D2 | `src/processos/d-acesso/d2-ajustes.js` | `public/js/tela-ajustes.js` |
 | Cores, cantos, animações, aparência | — | — | `public/estilo.css` |
+| Instalar na tela inicial do celular (ícone, tela cheia, aviso “Sem internet”) | — | — | `public/js/instalar.js`, `public/manifest.webmanifest`, `public/sw.js`, ícones `public/icone-*.png` — ver “Telas” no fim |
 | Textos e formatos (R$, datas, valor por extenso) | — | `src/base/dinheiro.js`, `src/base/datas.js`, `src/base/extenso.js` | `public/js/ui.js` |
 | Janela que mostra dado antigo depois de uma alteração | — | — | `public/js/ui.js` (`abrirFolha`, `remontarFolhas`) e `ctx.atualizar` em `public/js/app.js` — ver “Telas” no fim |
 
@@ -460,9 +461,18 @@ Como montar e conferir: `versao-de-teste/LEIA-ME.md`.
 | Ladrilhos do painel que levam para a lista (Entradas → Lançamentos confirmados; Saídas → Saídas) | `public/js/tela-painel.js` e `ctx.filtrarLancamentos` em `tela-lancamentos.js` |
 | Cores, cantos arredondados, sombras, animações, tema claro e escuro | `public/estilo.css` (as animações ficam no fim; quem pede menos movimento no aparelho não vê nenhuma) |
 | Entregar um arquivo gerado na tela (recibo) | `salvarArquivo` / `usarSalvar` em `public/js/api.js` |
+| **Instalar no celular:** o bloco com o botão e o passo a passo (aparece na tela de entrada e nos Ajustes) | `public/js/instalar.js` |
+| Nome, cores e ícones que o celular usa ao instalar | `public/manifest.webmanifest` e as linhas `<meta>`/`<link>` de `public/index.html` |
+| Ícones do aplicativo (gerados do desenho `public/icone.svg`) | `node ferramentas/gerar-icones.js` |
+| Aviso “Sem internet” e o que o navegador exige para oferecer “Instalar” | `public/sw.js` (não guarda telas nem dados no aparelho) |
 
 **Regra para tela nova:** depois de gravar qualquer coisa, chame `await ctx.atualizar()` — nunca
 redesenhe só a janela em que a pessoa está.
+
+**Instalar no celular** só existe na versão hospedada (endereço próprio, com https). No Android o
+Chrome oferece “Instalar” e a tela mostra o botão “Instalar agora”; no iPhone não há botão: é pelo
+Safari, em Compartilhar → “Adicionar à Tela de Início” (a tela mostra o passo a passo). Instalar não
+copia dados para o aparelho: o aplicativo é a mesma página, aberta em tela cheia, e precisa de internet.
 
 ---
 

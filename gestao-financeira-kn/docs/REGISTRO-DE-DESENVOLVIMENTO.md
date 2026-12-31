@@ -34,7 +34,8 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 | Parte | Situação |
 |---|---|
 | Etapas A2 a A8, B, C, D e base | Construídas e testadas (43 testes automáticos) |
-| Painel (telas) | Construído e testado de ponta a ponta num navegador, em tamanho de celular e de computador (21 verificações) |
+| Painel (telas) | Construído e testado de ponta a ponta num navegador, em tamanho de celular e de computador (23 verificações) |
+| Instalação no celular | Construída e testada no navegador de teste (manifesto, ícones, serviço de página). **Ainda não instalada num celular de verdade** |
 | Recibo (A8) | Construído e testado: número, texto, PDF e imagem. **O texto do recibo ainda não foi revisto pela dona do escritório** |
 | Banco de dados no Cloudflare (D1) | Testado no computador com o `wrangler dev` (mesmo motor); **não publicado** |
 | Leitura real pelo Claude (A3) | **Não exercitada**: não havia chave de API neste ambiente |
@@ -276,6 +277,14 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 - Tema claro e escuro seguem o aparelho e também o que a página pedir; quem pede “menos movimento” no aparelho não vê animação.
 - Arquivo: `public/estilo.css` (reescrito, com um índice de “onde mexer” no topo) e pequenos ajustes nas telas.
 - Conferido: fotos de celular e de computador olhadas uma vez (painel, ficha, recibo, ajustes); as fotos de `docs/telas/` foram refeitas. **“Fluido” é impressão de quem usa: precisa do olho do contratante.**
+
+**31/12/2026 — instalar na tela inicial do celular (pedido do contratante)**
+- Motivo: ele pediu um formato de teste para baixar e usar no celular.
+- O que foi feito: a versão hospedada passou a ser instalável. Manifesto completo (nome curto “Financeiro KN”, tela cheia, retrato), ícones em PNG (192, 512, recortável para Android e 180 para iPhone), serviço de página mínimo (`public/sw.js`: não guarda telas nem dados; mostra “Sem internet” quando não há conexão) e o bloco **Instalar no celular** na tela de entrada e nos Ajustes — botão “Instalar agora” onde o navegador oferece (Android) e passo a passo onde não oferece (iPhone).
+- Na versão de teste dentro do Claude não há instalação (o bloco não aparece).
+- Arquivos: `public/js/instalar.js`, `public/manifest.webmanifest`, `public/sw.js`, `public/index.html`, `public/icone-*.png`, `ferramentas/gerar-icones.js`, `public/js/app.js`, `public/js/tela-ajustes.js`, `public/js/api.js` (`consegue('instalar')`), `versao-de-teste/iniciar.js`.
+- Teste: `npm run testar:navegador` — o navegador lê o manifesto sem erros e não vê impedimento para instalar; os ícones têm o tamanho declarado; o serviço de página fica ativo; sem internet aparece o aviso e, com a volta da conexão, a ferramenta reabre. `npm run teste:conferir` confere que o bloco não aparece dentro do Claude.
+- **Não verificado:** a instalação num celular de verdade (Android e iPhone) — o navegador de teste não instala aplicativos.
 
 ---
 

@@ -93,7 +93,7 @@ usarArquivos(async (id) => {
 // Recibo: dentro do Claude a página não pode iniciar um download comum nem imprimir.
 // Baixar (PDF ou imagem) passa pelo recurso de downloads do artefato, que pede a confirmação de quem está usando;
 // se ele não estiver disponível, os botões de baixar não aparecem (copiar o texto e a imagem continuam).
-usarSalvar(downloads ? (nome, blob) => downloads.save({ filename: nome, data: blob }) : null, { salvar: !!downloads, imprimir: false });
+usarSalvar(downloads ? (nome, blob) => downloads.save({ filename: nome, data: blob }) : null, { salvar: !!downloads, imprimir: false, instalar: false });
 
 const painel = await import('../js/app.js');
 painel.iniciar();

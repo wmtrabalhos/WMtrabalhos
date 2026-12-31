@@ -63,6 +63,8 @@ npm run teste:montar      # junta tudo em versao-de-teste/saida/ (é o que se pu
 npm run teste:conferir    # abre a página montada num navegador, com um "Claude" de mentira
 ```
 
+Dentro do Claude também não existe “Instalar no celular”: isso é da versão hospedada.
+
 A página precisa destas permissões no artefato: banco (`db`, leitura e gravação só para dono e
 editores), guarda de arquivos (`assets`), perguntas ao Claude com imagem (`sample` com `images`) e
 downloads (`downloads`, para entregar o recibo). Sem a de downloads, a página funciona e só os botões

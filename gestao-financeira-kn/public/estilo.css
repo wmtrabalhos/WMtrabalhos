@@ -367,6 +367,21 @@ dialog #avisos { bottom: calc(7.200rem + env(safe-area-inset-bottom)); }
 .aviso-rapido.aviso-erro { background: var(--vermelho); color: #fff; border-radius: var(--raio); }
 
 /* ---------- Entrar e instalar */
+/* ---------- Instalar no celular (public/js/instalar.js) */
+details.instalar { border: 1px solid var(--linha); border-radius: var(--raio-p); background: var(--superficie); }
+details.instalar > summary { display: flex; align-items: center; gap: .55rem; padding: .8rem 1rem; font-weight: 600; cursor: pointer; list-style: none; border-radius: var(--raio-p); }
+details.instalar > summary::-webkit-details-marker { display: none; }
+details.instalar > summary .icone { width: 1.250rem; height: 1.250rem; color: var(--acao); flex: none; }
+.instalar-corpo { padding: 0 1rem 1rem; display: grid; gap: .65rem; font-size: .92rem; justify-items: start; }
+.instalar-corpo p { margin: 0; }
+.instalar-titulo { font-weight: 600; }
+.instalar-passos { margin: 0; padding-left: 1.300rem; display: grid; gap: .4rem; }
+.instalar-pronto { display: flex; align-items: center; gap: .5rem; color: var(--verde-texto); font-weight: 600; }
+.instalar-pronto .icone { width: 1.250rem; height: 1.250rem; flex: none; }
+.bloco > details.instalar { border: 0; background: none; }
+.bloco > details.instalar > summary { display: none; }
+.bloco > details.instalar > .instalar-corpo { padding: 0; }
+
 .acesso { max-width: 400px; margin: 0 auto; padding: 2.500rem 1.200rem; display: grid; gap: .9rem; }
 .acesso .marca-topo { margin-bottom: .6rem; }
 .acesso .sigla { background: var(--marca); color: #fff; }

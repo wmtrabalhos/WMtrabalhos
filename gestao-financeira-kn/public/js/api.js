@@ -57,7 +57,7 @@ let salvar = async (nome, blob) => {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 };
 // O que o lugar onde a ferramenta roda consegue fazer. A tela esconde o botão do que não dá.
-const pode = { salvar: true, imprimir: true };
+const pode = { salvar: true, imprimir: true, instalar: true };
 export function usarSalvar(fn, capacidades) {
   if (fn) salvar = fn;
   Object.assign(pode, capacidades || {});

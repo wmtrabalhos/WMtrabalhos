@@ -52,6 +52,16 @@ Abra o endereço, preencha **Primeiro acesso** com essa chave e crie a senha. Em
 **Endereço próprio** (ex.: `financeiro.escritorio.com.br`): no painel do Cloudflare, em Workers →
 gestao-financeira-kn → Settings → Domains & Routes.
 
+### Instalar no celular
+
+Com a ferramenta no ar (endereço com https), ela pode ficar na tela inicial do celular e abrir em tela cheia:
+
+- **Android (Chrome):** abra o endereço; na tela de entrada ou em **Ajustes → Aplicativo no celular** aparece o
+  botão “Instalar agora”. Se não aparecer: menu ⋮ → “Adicionar à tela inicial” (ou “Instalar aplicativo”).
+- **iPhone (Safari):** abra o endereço no Safari → botão Compartilhar → “Adicionar à Tela de Início”.
+
+O aplicativo é a mesma página: pede a mesma senha, mostra os mesmos dados e precisa de internet.
+
 ### Cópia de segurança
 
 ```bash
