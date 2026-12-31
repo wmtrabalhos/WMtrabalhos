@@ -1,9 +1,11 @@
 # Publicação — como colocar a ferramenta no ar
 
-> **Situação em 30/12/2026:** a ferramenta roda e foi testada no computador (`wrangler dev`, que usa o
-> mesmo motor e o mesmo tipo de banco do Cloudflare). **Ainda não foi publicada na internet**: isso
-> depende de uma conta de hospedagem, que é uma decisão de quem contrata. Os passos abaixo seguem a
-> documentação do Cloudflare e a configuração já escrita em `wrangler.jsonc`, mas **não foram executados**.
+> **Situação em 31/12/2026:** a ferramenta roda e foi testada no computador (`wrangler dev`, que usa o
+> mesmo motor e o mesmo tipo de banco do Cloudflare). O contratante decidiu a hospedagem: **Cloudflare, na
+> conta dele, num endereço de teste próprio**. O pacote foi ensaiado (`wrangler deploy --dry-run`: monta e
+> reconhece o banco e as telas), mas **a publicação ainda não foi executada**: falta o token de acesso à
+> conta chegar à sessão que publica. O endereço e o número da conta não ficam escritos aqui porque este
+> repositório é público.
 
 São três ligações, independentes entre si. A ferramenta funciona com a primeira; as outras duas
 acrescentam a leitura automática e a entrada pelo WhatsApp.
@@ -50,7 +52,28 @@ Abra o endereço, preencha **Primeiro acesso** com essa chave e crie a senha. Em
 `wrangler.jsonc` (na linha do `d1_databases`) e rode o `deploy` de novo.
 
 **Endereço próprio** (ex.: `financeiro.escritorio.com.br`): no painel do Cloudflare, em Workers →
-gestao-financeira-kn → Settings → Domains & Routes.
+gestao-financeira-kn → Settings → Domains & Routes. O domínio precisa estar nessa mesma conta Cloudflare;
+o Cloudflare cria o registro de DNS e o certificado sozinho. Não funciona se já existir um registro CNAME
+com esse nome.
+
+### Publicar sem abrir o navegador (com token)
+
+É o caminho para publicar de uma sessão de nuvem ou de um servidor, onde não há `wrangler login`.
+
+1. No painel do Cloudflare: **Manage Account → Account API Tokens → Create Token**, modelo
+   **Edit Cloudflare Workers**, mais a permissão **Account → D1 → Edit**; em recursos, a conta e a zona
+   do domínio. (O modelo não inclui o banco D1; por isso a permissão a mais.)
+2. Com o token e o número da conta (aparece no endereço do painel, `dash.cloudflare.com/<número>/home`):
+
+```bash
+export CLOUDFLARE_ACCOUNT_ID=<número da conta>
+export CLOUDFLARE_API_TOKEN=<token>            # nunca escrever o token em arquivo do repositório
+npx wrangler deploy --domain <endereço próprio>
+npx wrangler secret put CHAVE_INSTALACAO       # pede o valor; ele é usado uma única vez, no primeiro acesso
+```
+
+Numa sessão de nuvem do Claude, o token não vai em variável: é salvo nas configurações do ambiente, em
+**Network secrets**, para o endereço `api.cloudflare.com` (cabeçalho `Authorization`, prefixo `Bearer`).
 
 ### Instalar no celular
 
