@@ -9,13 +9,16 @@
 
 import { api, arquivo } from './api.js';
 import { ctx } from './contexto.js';
-import { el, limpar, icone, reais, dataBR, instanteBR, selo, avisar, mostrarErro, abrirFolha, perguntar, campo, botao, vazio, valorParaCampo, hojeLocal, nomeDoMes, mesVizinho, TIPOS, ORIGENS, juntar } from './ui.js';
+import { el, limpar, icone, reais, dataBR, instanteBR, selo, avisar, mostrarErro, abrirFolha, perguntar, campo, botao, vazio, valorParaCampo, hojeLocal, horaLocal, nomeDoMes, mesVizinho, TIPOS, ORIGENS, juntar } from './ui.js';
 
 // ---------- Cartão de um lançamento (usado no painel, na lista e na ficha do cliente)
 export function cartaoLancamento(l) {
   const graves = l.avisos.filter((a) => a.nivel === 'grave').length;
   const atencao = l.avisos.filter((a) => a.nivel === 'atencao').length;
-  const quem = l.pagador && l.pagador.nome ? l.pagador.nome : (l.tipo === 'dinheiro' ? 'Pagamento em dinheiro' : 'Pagador não identificado');
+  const quem = l.pagador && l.pagador.nome ? l.pagador.nome
+    : l.tipo === 'dinheiro' ? 'Pagamento em dinheiro'
+      : l.origem === 'manual' ? 'Lançado à mão' : 'Pagador não identificado';
+  const recibo = l.recibo && !l.recibo.anulado_em && l.estado === 'verde' ? l.recibo.numero : null;
   return el('button', { class: 'cartao-lancamento estado-' + l.estado, type: 'button', onclick: () => ctx.abrirLancamento(l.id) },
     el('span', { class: 'cartao-topo' },
       el('strong', { class: 'valor', text: l.valor_centavos ? reais(l.valor_centavos) : 'Valor não lido' }),
@@ -24,6 +27,7 @@ export function cartaoLancamento(l) {
     el('span', { class: 'cartao-cliente' + (l.cliente_nome ? '' : ' falta') , text: l.cliente_nome ? 'Cliente: ' + l.cliente_nome : 'Cliente ainda não escolhido' }),
     el('span', { class: 'cartao-rodape' },
       el('span', { text: `${dataBR(l.data_local)}${l.hora_local ? ' · ' + l.hora_local.slice(0, 5) : ''} · ${TIPOS[l.tipo] || l.tipo}` }),
+      recibo ? el('span', { class: 'marca marca-recibo' }, icone('recibo'), 'recibo ' + recibo) : null,
       graves ? el('span', { class: 'marca marca-grave' }, icone('alerta'), `${graves} aviso${graves > 1 ? 's' : ''} grave${graves > 1 ? 's' : ''}`) : null,
       !graves && atencao ? el('span', { class: 'marca marca-atencao' }, icone('alerta'), `${atencao} aviso${atencao > 1 ? 's' : ''}`) : null));
 }
@@ -62,6 +66,12 @@ export async function telaLancamentos(area) {
     filtros, lista);
   await carregar();
 }
+
+// O painel abre a lista já filtrada (ex.: clicar em "Entradas confirmadas" mostra os verdes do mês).
+ctx.filtrarLancamentos = function (valor) {
+  filtro = valor;
+  if (location.hash === '#lancamentos') ctx.atualizar(); else location.hash = '#lancamentos';
+};
 
 export function seletorDeMes(aoMudar) {
   const rotulo = el('strong', { class: 'mes-rotulo', text: nomeDoMes(ctx.mes) });
@@ -127,19 +137,25 @@ ctx.lancarAMao = function (clienteId) {
     const cliente = await seletorDeCliente(clienteId);
     const valor = el('input', { class: 'campo', type: 'text', inputmode: 'decimal', placeholder: '0,00' });
     const data = el('input', { class: 'campo', type: 'date', value: hojeLocal(), max: hojeLocal() });
+    // A hora já vem com o horário de agora: assim o cronômetro do cliente começa do zero.
+    // Mudando a data para outro dia, a hora é apagada (pode ser digitada, se souber).
+    const hora = el('input', { class: 'campo', type: 'time', value: horaLocal() });
+    data.addEventListener('change', () => { hora.value = data.value === hojeLocal() ? horaLocal() : ''; });
     const tipo = el('select', { class: 'campo' }, ['dinheiro', 'pix', 'ted', 'deposito', 'boleto', 'cartao', 'outro'].map((t) => el('option', { value: t, text: TIPOS[t] })));
-    const obs = el('input', { class: 'campo', type: 'text', maxlength: '300', placeholder: 'Opcional' });
+    const obs = el('input', { class: 'campo', type: 'text', maxlength: '300', placeholder: 'Opcional. Ex.: parcela 1 de 3' });
     const ja = el('input', { type: 'checkbox', checked: true });
     juntar(corpo,
       el('p', { class: 'explica', text: 'Use para pagamento em dinheiro ou quando não houver comprovante.' }),
-      campo('Cliente', cliente), campo('Valor (R$)', valor), campo('Data do pagamento', data), campo('Forma', tipo), campo('Observação', obs),
+      campo('Cliente', cliente), campo('Valor (R$)', valor),
+      el('div', { class: 'par' }, campo('Data do pagamento', data), campo('Hora', hora, 'Pode ficar em branco. Sem hora, o tempo sem pagar é contado em dias.')),
+      campo('Forma', tipo), campo('Observação', obs, 'Aparece no recibo.'),
       el('label', { class: 'marcar' }, ja, 'Eu mesma conferi: já entra como confirmado (verde)'),
       el('div', { class: 'linha-botoes' },
         botao('Lançar', async () => {
-          const r = await api('POST', '/api/lancamentos/manual', { valor: valor.value, data: data.value, tipo: tipo.value, observacao: obs.value, cliente_id: cliente.value || null, ja_confirmado: ja.checked && !!cliente.value });
+          const r = await api('POST', '/api/lancamentos/manual', { valor: valor.value, data: data.value, hora: hora.value || null, tipo: tipo.value, observacao: obs.value, cliente_id: cliente.value || null, ja_confirmado: ja.checked && !!cliente.value });
+          folha.fechar(true);
+          await ctx.atualizar();
           avisar(r.lancamento.estado === 'verde' ? 'Pagamento lançado e confirmado.' : 'Pagamento lançado. Ficou "a confirmar".', 'ok');
-          folha.fechar();
-          ctx.atualizar();
         }, 'botao-primario')));
   });
 };
@@ -149,11 +165,15 @@ ctx.abrirLancamento = function (id) {
   const folha = abrirFolha('Lançamento', async (corpo, f) => {
     const { lancamento: l, arquivos, historico } = await api('GET', '/api/lancamentos/' + encodeURIComponent(id));
     f.titulo(l.valor_centavos ? reais(l.valor_centavos) : 'Lançamento');
-    const refazer = async (msg) => { if (msg) avisar(msg, 'ok'); ctx.atualizar(); await f.remontar(); };
+    // Qualquer decisão atualiza a tela de fundo e TODAS as janelas abertas (inclusive a ficha do cliente por baixo).
+    const refazer = async (msg) => { await ctx.atualizar(); if (msg) avisar(msg, 'ok'); };
 
     juntar(corpo, el('div', { class: 'faixa-estado faixa-' + l.estado }, selo(l.estado),
       l.decisao ? el('span', { text: `por ${l.decisao.por || '—'} em ${instanteBR(l.decisao.em)}${l.decisao.motivo ? ' · motivo: ' + l.decisao.motivo : ''}` })
         : el('span', { text: 'Confira o comprovante e escolha: confirmar ou negar.' })));
+    const reciboValido = l.recibo && !l.recibo.anulado_em && l.estado === 'verde';
+    if (reciboValido) juntar(corpo, el('p', { class: 'linha-recibo' }, icone('recibo'), el('span', { text: `Recibo nº ${l.recibo.numero} emitido em ${instanteBR(l.recibo.emitido_em)}.` })));
+    else if (l.recibo && l.recibo.anulado_em) juntar(corpo, el('p', { class: 'linha-recibo anulado' }, icone('recibo'), el('span', { text: `O recibo nº ${l.recibo.numero} foi anulado quando este pagamento foi reaberto. Confirmando de novo, ele pode ser emitido outra vez com o mesmo número.` })));
 
     // avisos da conferência (etapa A4)
     if (l.avisos.length) {
@@ -166,7 +186,7 @@ ctx.abrirLancamento = function (id) {
       cliente = await seletorDeCliente(l.cliente_id);
       juntar(corpo, el('div', { class: 'decisao' },
         campo('De qual cliente é este pagamento?', cliente, l.cliente_id && l.vinculo !== 'manual' ? 'Sugestão automática — confira.' : null),
-        el('button', { class: 'link', type: 'button', onclick: () => ctx.novoCliente(() => f.remontar()) }, 'Cadastrar cliente novo')));
+        el('button', { class: 'link', type: 'button', onclick: () => ctx.novoCliente() }, 'Cadastrar cliente novo')));
     } else if (l.cliente_nome) {
       juntar(corpo, el('p', {}, 'Cliente: ', el('button', { class: 'link', type: 'button', onclick: () => ctx.abrirCliente(l.cliente_id) }, l.cliente_nome)));
     }
@@ -206,11 +226,11 @@ ctx.abrirLancamento = function (id) {
         linha('Como chegou', (ORIGENS[l.origem] || l.origem) + (l.remetente ? ` (${l.remetente})` : '')),
         linha('Recebido em', instanteBR(l.criado_em))),
       l.estado === 'amarelo' ? el('div', { class: 'linha-botoes' },
-        botao('Corrigir dados', async () => corrigir(l, cliente.value, f), ''),
+        botao('Corrigir dados', async () => corrigir(l, cliente.value), ''),
         arquivos.length ? botao('Ler de novo', async () => { await api('POST', `/api/lancamentos/${l.id}/reler`); await refazer('Comprovante lido de novo.'); }, '') : null) : null));
 
     // histórico: quem fez o quê
-    const NOMES = { entrou_a_confirmar: 'Entrou a confirmar', confirmou: 'Confirmou', negou: 'Negou', reabriu: 'Reabriu', corrigiu: 'Corrigiu os dados', releu: 'Leu de novo', comprovante_repetido: 'Comprovante repetido recebido' };
+    const NOMES = { entrou_a_confirmar: 'Entrou a confirmar', confirmou: 'Confirmou', negou: 'Negou', reabriu: 'Reabriu', corrigiu: 'Corrigiu os dados', releu: 'Leu de novo', comprovante_repetido: 'Comprovante repetido recebido', emitiu_recibo: 'Emitiu o recibo', alterou_recibo: 'Alterou o texto do recibo' };
     juntar(corpo, el('details', { class: 'historico' }, el('summary', { text: 'Histórico' }),
       el('ul', {}, historico.map((h) => el('li', {}, el('strong', { text: NOMES[h.acao] || h.acao }), ` — ${h.quem}, ${instanteBR(h.criado_em)}`)))));
 
@@ -235,13 +255,22 @@ ctx.abrirLancamento = function (id) {
           }, 'botao-vermelho')),
         el('p', { class: 'explica', text: 'Se você fechar sem escolher, ele continua amarelo.' }));
     } else {
-      juntar(f.rodape, el('div', { class: 'linha-botoes' },
-        botao('Reabrir (volta para amarelo)', async () => { await api('POST', `/api/lancamentos/${l.id}/reabrir`); await refazer('Lançamento reaberto.'); }, '')));
+      juntar(f.rodape, el('div', { class: 'linha-botoes botoes-decisao' },
+        l.estado === 'verde' ? el('button', { class: 'botao botao-primario', type: 'button', onclick: () => ctx.abrirRecibo(l.id) }, icone('recibo'), reciboValido ? 'Ver recibo nº ' + l.recibo.numero : 'Emitir recibo') : null,
+        botao('Reabrir (volta para amarelo)', async () => {
+          if (reciboValido) {
+            const ok = await perguntar({ titulo: 'Reabrir anula o recibo', texto: `Este pagamento tem o recibo nº ${l.recibo.numero}. Reabrindo, o pagamento volta para amarelo, sai do saldo do cliente e o recibo deixa de valer.`, sim: 'Reabrir e anular o recibo', perigo: true });
+            if (!ok) return;
+          }
+          await api('POST', `/api/lancamentos/${l.id}/reabrir`);
+          await refazer('Lançamento reaberto. Voltou para amarelo e saiu do saldo do cliente.');
+        }, '')));
     }
-  }, { larga: true });
+  }, { larga: true, chave: 'lancamento:' + id, viva: true });
+  return folha;
 };
 
-function corrigir(l, clienteAtual, folhaPai) {
+function corrigir(l, clienteAtual) {
   abrirFolha('Corrigir dados', async (corpo, folha) => {
     const valor = el('input', { class: 'campo', type: 'text', inputmode: 'decimal', value: valorParaCampo(l.valor_centavos) });
     const data = el('input', { class: 'campo', type: 'date', value: l.data_local || '' });
@@ -257,10 +286,9 @@ function corrigir(l, clienteAtual, folhaPai) {
         if (data.value) campos.data = data.value;
         if (clienteAtual) campos.cliente_id = clienteAtual;
         await api('PATCH', '/api/lancamentos/' + l.id, campos);
+        folha.fechar(true);
+        await ctx.atualizar();
         avisar('Dados corrigidos.', 'ok');
-        folha.fechar();
-        ctx.atualizar();
-        await folhaPai.remontar();
       }, 'botao-primario')));
   });
 }

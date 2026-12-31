@@ -44,3 +44,23 @@ export async function api(metodo, caminho, corpo) {
 let obterArquivo = async (id) => ({ url: '/api/arquivos/' + encodeURIComponent(id), tipo: null });
 export function usarArquivos(fn) { obterArquivo = fn; }
 export function arquivo(id) { return obterArquivo(id); }
+
+// Entregar à pessoa um arquivo gerado na tela (o recibo em PDF ou em imagem).
+// Padrão: o download do próprio navegador. A versão de teste troca por outro caminho.
+let salvar = async (nome, blob) => {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nome; a.hidden = true;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+// O que o lugar onde a ferramenta roda consegue fazer. A tela esconde o botão do que não dá.
+const pode = { salvar: true, imprimir: true };
+export function usarSalvar(fn, capacidades) {
+  if (fn) salvar = fn;
+  Object.assign(pode, capacidades || {});
+}
+export function salvarArquivo(nome, blob) { return salvar(nome, blob); }
+export function consegue(o_que) { return !!pode[o_que]; }

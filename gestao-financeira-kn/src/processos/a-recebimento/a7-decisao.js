@@ -2,7 +2,7 @@
 // A dona do escritório decide cada lançamento:
 //   amarelo --confirmar--> verde      (entra no balanço, abate o saldo, zera o contador)
 //   amarelo --negar------> vermelho   (não conta em nada, continua visível)
-//   verde/vermelho --reabrir--> amarelo
+//   verde/vermelho --reabrir--> amarelo   (se havia recibo emitido, ele fica anulado — etapa A8)
 // Sair da tela sem escolher não muda nada: continua amarelo.
 // Corrigir valor, data ou cliente só é possível enquanto está amarelo.
 //
@@ -68,10 +68,13 @@ export async function reabrir(amb, id) {
   const l = await obterLancamento(amb, id);
   if (l.estado === 'amarelo') falha('A7-06');
   const antes = l.estado;
+  const agora = amb.agora().toISOString();
   l.estado = 'amarelo';
   l.decisao = null;
+  const anulouRecibo = !!(l.recibo && !l.recibo.anulado_em);
+  if (anulouRecibo) l.recibo = { ...l.recibo, anulado_em: agora };
   await amb.gaveta.gravar('lancamentos', l);
-  await registrarHistorico(amb, { acao: 'reabriu', alvo_tipo: 'lancamento', alvo_id: l.id, detalhes: { estava: antes } });
+  await registrarHistorico(amb, { acao: 'reabriu', alvo_tipo: 'lancamento', alvo_id: l.id, detalhes: { estava: antes, ...(anulouRecibo ? { recibo_anulado: l.recibo.numero } : {}) } });
   if (l.cliente_id) await recalcularSaldo(amb, l.cliente_id);
   return l;
 }

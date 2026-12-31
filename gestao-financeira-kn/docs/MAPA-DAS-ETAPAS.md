@@ -28,6 +28,9 @@ PROCESSO A — RECEBIMENTO (o caminho de um comprovante)
  painel ou      guarda a      lê valor,     favorecido,      de qual       entra em       a dona confirma
  WhatsApp       foto/PDF      data, nomes   Pix, agendado    cliente é     AMARELO        (VERDE) ou nega
                                                                                           (VERMELHO)
+                                                                                               │
+                                                                    A8 Recibo ◄── só de pagamento VERDE
+                                                                    numerado, em PDF, imagem ou texto
 
 PROCESSO B — CLIENTES          PROCESSO C — CAIXA            PROCESSO D — ACESSO
  B1 Ficha                       C1 Saídas                     D1 Senha, sessão, aparelhos
@@ -47,15 +50,17 @@ BASE (Z): Z0 roteador (liga cada pedido da tela à etapa certa) · Z1 banco de d
 | Sugestão de cliente | A5 | `src/processos/a-recebimento/a5-vinculo.js` | — |
 | Entrada em amarelo, comprovante repetido | A6 | `src/processos/a-recebimento/a6-hipotese.js` | `public/js/tela-lancamentos.js` |
 | Confirmar, negar, reabrir, corrigir | A7 | `src/processos/a-recebimento/a7-decisao.js` | `public/js/tela-lancamentos.js` |
+| Recibo do pagamento confirmado (número, texto, PDF, imagem) | A8 | `src/processos/a-recebimento/a8-recibo.js`, `src/base/extenso.js` | `public/js/tela-recibo.js` |
 | Cadastro do cliente | B1 | `src/processos/b-clientes/b1-ficha.js` | `public/js/tela-clientes.js` |
 | Quanto pagou, quanto falta | B2 | `src/processos/b-clientes/b2-saldo.js` | `public/js/tela-clientes.js` |
-| Contador de dias, alerta, vencimento | B3 | `src/processos/b-clientes/b3-contador.js` | `public/js/tela-clientes.js` |
+| Cronômetro desde o último pagamento, alerta, vencimento | B3 | `src/processos/b-clientes/b3-contador.js` | `public/js/tela-clientes.js`; o relógio que anda está em `public/js/ui.js` (`tempoDesde`, `cronometro`) |
 | Despesas do escritório | C1 | `src/processos/c-caixa/c1-saidas.js` | `public/js/tela-saidas.js` |
 | Balanço do mês, tela inicial | C2 | `src/processos/c-caixa/c2-balanco.js` | `public/js/tela-painel.js` |
 | Senha, sessão, bloqueio de aparelho | D1 | `src/processos/d-acesso/d1-acesso.js` | `public/js/app.js`, `tela-ajustes.js` |
-| Nome do escritório, contas favorecidas, prazo do alerta | D2 | `src/processos/d-acesso/d2-ajustes.js` | `public/js/tela-ajustes.js` |
-| Cores, tamanhos, aparência | — | — | `public/estilo.css` |
-| Textos e formatos (R$, datas, contador) | — | `src/base/dinheiro.js`, `src/base/datas.js` | `public/js/ui.js` |
+| Nome do escritório, contas favorecidas, prazo do alerta, dados de quem assina o recibo | D2 | `src/processos/d-acesso/d2-ajustes.js` | `public/js/tela-ajustes.js` |
+| Cores, cantos, animações, aparência | — | — | `public/estilo.css` |
+| Textos e formatos (R$, datas, valor por extenso) | — | `src/base/dinheiro.js`, `src/base/datas.js`, `src/base/extenso.js` | `public/js/ui.js` |
+| Janela que mostra dado antigo depois de uma alteração | — | — | `public/js/ui.js` (`abrirFolha`, `remontarFolhas`) e `ctx.atualizar` em `public/js/app.js` — ver “Telas” no fim |
 
 O arquivo `src/processos/a-recebimento/fluxo.js` é o **fio do processo A**: ele chama as etapas A2 a A6
 na ordem. É o melhor lugar para ler o caminho inteiro de um comprovante.
@@ -218,7 +223,7 @@ Critério do aviso “possível duplicado”: o trecho marcado com `2)` na mesma
 | Confirmar pagamento | amarelo | **verde** | Entra no balanço, abate o saldo, zera o contador |
 | Negar | amarelo | **vermelho** | Não conta em nada; **continua visível** na lista |
 | Abrir e fechar sem escolher | amarelo | amarelo | Nada muda |
-| Reabrir | verde ou vermelho | amarelo | Desfaz a decisão |
+| Reabrir | verde ou vermelho | amarelo | Desfaz a decisão; se havia recibo emitido, ele é **anulado** (a tela avisa antes) |
 | Corrigir dados | amarelo | amarelo | Ajusta valor, data, forma ou cliente; fica no histórico |
 
 Tudo fica no **histórico** do lançamento: quem, o quê e quando.
@@ -231,6 +236,33 @@ Tudo fica no **histórico** do lançamento: quem, o quê e quando.
 `public/estilo.css` (bloco “Estados”) e `ESTADOS` em `public/js/ui.js`.
 
 **Teste.** `node --test --test-name-pattern="caminho completo" testes/a-recebimento.test.js`
+
+## A8 — Recibo
+
+**O que faz.** Emite o recibo de um pagamento **confirmado (verde)**, para entregar ao cliente.
+
+- O recibo ganha um **número** na primeira vez que é pedido (`0001/2026`, recomeça a cada ano) e esse
+  número não muda mais: pedir de novo é a segunda via do mesmo recibo.
+- Traz quem recebeu (dos Ajustes), o cliente, o valor em números e **por extenso**, o “referente a”,
+  data, hora e forma do pagamento, o código da transação, quem pagou (quando não foi o próprio cliente)
+  e, se ligado nos Ajustes, quanto já foi pago e quanto falta.
+- O “referente a” padrão é: texto dos Ajustes + (assunto do cliente) + observação do pagamento.
+  Dá para trocar em cada recibo, sem mudar o número.
+- **Reabrir** o pagamento anula o recibo. Confirmando de novo, ele pode ser emitido outra vez com o mesmo número.
+- Na tela: copiar o texto, copiar a imagem (para colar no WhatsApp), baixar em PDF ou em imagem, imprimir.
+
+**Arquivos.** `a8-recibo.js` (regras, número e texto), `src/base/extenso.js` (valor por extenso),
+`public/js/tela-recibo.js` (o papel na tela, a imagem e o PDF). O contador de números fica na gaveta
+`ajustes`, registro `recibos`.
+
+**Códigos.** A8-01 (o pagamento não está verde) · A8-02 (o pagamento não tem cliente).
+
+**Para mudar.** Texto do recibo (o que é copiado): `textoDoRecibo`. Formato do número: `proximoNumero`.
+“Referente a” padrão: `referentePadrao` e o campo nos **Ajustes**. Como a forma de pagamento é escrita: `FORMAS`.
+Aparência do papel: `papel()` (tela e impressão) e `desenhar()` (imagem e PDF) em `tela-recibo.js`, e o
+bloco “Recibo” de `public/estilo.css`. Quem assina, registro, CPF/CNPJ e cidade: tela **Ajustes**, bloco “Recibo”.
+
+**Teste.** `node --test --test-name-pattern="A8" testes/recibo-e-contador.test.js` · valor por extenso: `--test-name-pattern="extenso"`
 
 ---
 
@@ -254,7 +286,9 @@ Ordem da lista de clientes: `listarClientes`.
 ## B2 — Saldo
 
 **O que faz.** Pago = soma dos lançamentos **verdes**. A confirmar = soma dos **amarelos** (não abate).
-Em aberto = combinado − pago. É recalculado a partir dos lançamentos toda vez que um deles muda.
+Em aberto = combinado − pago. É recalculado a partir dos lançamentos toda vez que um deles muda
+(confirmar, negar, reabrir, corrigir). Guarda também quando foi o último pagamento confirmado e se
+ele tinha horário (`ultimo_pagamento_so_data`), que a etapa B3 usa no cronômetro.
 
 **Arquivo.** `b2-saldo.js`. **Códigos de erro.** Nenhum.
 
@@ -264,18 +298,28 @@ Em aberto = combinado − pago. É recalculado a partir dos lançamentos toda ve
 
 ## B3 — Contador e alerta
 
-**O que faz.** O contador mostra há quantos **dias, horas e minutos** o cliente fez o último pagamento
-confirmado; um pagamento novo confirmado zera. O **alerta** acende quando passa do prazo (o da ficha, ou
-o geral dos Ajustes — padrão 30 dias) e ainda há saldo em aberto. Se a ficha tem **dia de vencimento**,
-o cliente aparece “em atraso” quando o vencimento passou sem pagamento (pagamento adiantado em até 10
-dias vale para aquele vencimento).
+**O que faz.** O cronômetro mostra há quanto tempo foi o último pagamento **confirmado** do cliente
+(ou o cadastro, se nunca pagou). Regras:
 
-**Arquivo.** `b3-contador.js`. **Códigos de erro.** Nenhum.
+- Conta a partir da **data e hora do pagamento** (o que está no comprovante), e não do momento do
+  clique em “Confirmar”. Um Pix feito ontem às 19h29 e confirmado hoje aparece como “há 1 dia e …”.
+- Pagamento **sem horário** (lançado à mão sem preencher a hora) conta em **dias inteiros**: “hoje”, “há 1 dia”.
+- Um pagamento novo confirmado recomeça a conta; negar ou reabrir o mais novo volta para o anterior.
+- Na tela, o cronômetro anda sozinho, segundo a segundo (`há 1 dia e 00:56:12`).
 
-**Para mudar.** Regra do alerta e do atraso: `situacaoDoCliente`. Dias de antecipação: `ANTECIPACAO_DIAS`.
-Prazo geral: tela **Ajustes**. Texto do contador na tela: `contadorDesde` em `public/js/ui.js`.
+O **alerta** acende quando passa do prazo (o da ficha, ou o geral dos Ajustes — padrão 30 dias) e ainda
+há saldo em aberto. Se a ficha tem **dia de vencimento**: no próprio dia aparece “vence hoje”; a partir
+do dia seguinte sem pagamento, “vencimento atrasado há N dias” (pagamento adiantado em até 10 dias vale
+para aquele vencimento). A ficha mostra também o próximo vencimento.
 
-**Teste.** `node --test --test-name-pattern="B3" testes/b-c-d.test.js`
+**Arquivos.** `b3-contador.js` (as contas) · `public/js/ui.js` (`tempoDesde`, `cronometro` e o relógio
+de um segundo) · `public/js/tela-clientes.js` (onde aparece). **Códigos de erro.** Nenhum.
+
+**Para mudar.** Regra do alerta, do atraso e de onde o cronômetro parte: `situacaoDoCliente`
+(para contar a partir do clique em “Confirmar”, troque `ultimo_pagamento_em` pela data da decisão).
+Dias de antecipação: `ANTECIPACAO_DIAS`. Prazo geral: tela **Ajustes**. Formato do texto do cronômetro: `tempoDesde`.
+
+**Teste.** `node --test --test-name-pattern="B3" testes/b-c-d.test.js testes/recibo-e-contador.test.js`
 
 ---
 
@@ -338,12 +382,19 @@ O comando está em [PUBLICACAO.md](PUBLICACAO.md).
 ## D2 — Ajustes
 
 **O que faz.** Guarda tudo o que muda de um escritório para outro: nome, **contas que recebem os
-pagamentos**, prazo do alerta e números do WhatsApp. **Adaptar a ferramenta para outro escritório é
-preencher esta tela** — nada disso está escrito no código.
+pagamentos**, prazo do alerta, números do WhatsApp e os dados do **recibo** (quem assina, registro
+profissional, CPF/CNPJ, cidade, texto padrão do “referente a”, mostrar ou não o saldo). **Adaptar a
+ferramenta para outro escritório é preencher esta tela** — nada disso está escrito no código.
 
-**Arquivos.** `d2-ajustes.js` e `public/js/tela-ajustes.js`. **Código.** D2-01 (campo inválido).
+**Não existe botão “Salvar”.** Cada campo é gravado sozinho assim que muda (ao sair do campo ou logo
+depois de parar de digitar) e mostra ao lado “Salvando…” e “Salvo”. As contas favorecidas são gravadas
+juntas, quando todas as linhas preenchidas têm CPF ou CNPJ. Antes de desenhar qualquer tela, o painel
+espera as gravações pendentes (`ajustesGravados`), para nunca mostrar um valor antigo.
 
-**Teste.** `node --test --test-name-pattern="D2" testes/b-c-d.test.js`
+**Arquivos.** `d2-ajustes.js` (aceita cada campo sozinho) e `public/js/tela-ajustes.js` (`campoQueSalva`).
+**Código.** D2-01 (campo inválido).
+
+**Teste.** `node --test --test-name-pattern="D2" testes/b-c-d.test.js testes/recibo-e-contador.test.js`
 
 ---
 
@@ -377,7 +428,7 @@ Trocar de banco: escreva outra gaveta com as mesmas oito funções e passe o tes
 
 # Versão de teste (abre direto no Claude)
 
-É a mesma ferramenta, com três peças trocadas. Se o erro apareceu **na versão de teste**, olhe primeiro aqui:
+É a mesma ferramenta, com quatro peças trocadas. Se o erro apareceu **na versão de teste**, olhe primeiro aqui:
 
 | Assunto | Arquivo |
 |---|---|
@@ -385,10 +436,28 @@ Trocar de banco: escreva outra gaveta com as mesmas oito funções e passe o tes
 | Dados que não ficam guardados; erro Z1-01 | `versao-de-teste/gaveta-espelhada.js` |
 | Leitura do comprovante; erros A3-01, A3-02, A3-03, A3-05, A3-06 | `versao-de-teste/leitor-pagina.js` |
 | PDF que não vira imagem | `versao-de-teste/pdf-para-imagem.js` |
+| Botões de baixar o recibo que não aparecem ou não baixam | `versao-de-teste/iniciar.js` (`usarSalvar`) — dentro do Claude o download passa pelo recurso `downloads` do artefato, e não há impressão |
 | Comprovante mandado na conversa com o Claude que não apareceu, ou apareceu errado, no painel | `ferramentas/entrada-pela-conversa.js` |
 
 Todo o resto (conferência, vínculo, cores, saldo, contador, balanço) é o código das etapas acima, sem diferença.
 Como montar e conferir: `versao-de-teste/LEIA-ME.md`.
+
+---
+
+# Telas (o que vale para todas)
+
+| Assunto | Onde |
+|---|---|
+| **Janelas** (as que sobem por cima da tela): abrir, fechar, pilha de janelas | `abrirFolha` em `public/js/ui.js` |
+| **Dado sempre atual:** depois de qualquer alteração, a tela de fundo e **todas** as janelas abertas marcadas como `viva` (ficha do cliente, lançamento) são remontadas | `ctx.atualizar` em `public/js/app.js` + `remontarFolhas` em `ui.js` |
+| Abrir de novo o que já está aberto não empilha outra janela igual (`chave`) | `abrirFolha` em `ui.js` |
+| Números que mudam “andando” (ladrilhos de dinheiro) | `valorAnimado` em `ui.js` |
+| Ladrilhos do painel que levam para a lista (Entradas → Lançamentos confirmados; Saídas → Saídas) | `public/js/tela-painel.js` e `ctx.filtrarLancamentos` em `tela-lancamentos.js` |
+| Cores, cantos arredondados, sombras, animações, tema claro e escuro | `public/estilo.css` (as animações ficam no fim; quem pede menos movimento no aparelho não vê nenhuma) |
+| Entregar um arquivo gerado na tela (recibo) | `salvarArquivo` / `usarSalvar` em `public/js/api.js` |
+
+**Regra para tela nova:** depois de gravar qualquer coisa, chame `await ctx.atualizar()` — nunca
+redesenhe só a janela em que a pessoa está.
 
 ---
 
@@ -399,6 +468,6 @@ Como montar e conferir: `versao-de-teste/LEIA-ME.md`.
 | `npm run testar` | Todos os testes automáticos (etapas, gavetas, WhatsApp simulado e documentação) |
 | `npm run testar:navegador` | O caminho inteiro num navegador de verdade, em tamanho de celular e de computador, contra o `npm run rodar`; refaz as fotos de `docs/telas/` |
 | `npm run docs:erros` | Regera a tabela de códigos depois de mexer em `src/erros.js` |
-| `npm run teste:conferir` | Monta a versão de teste e confere num navegador, com um substituto do Claude |
+| `npm run teste:conferir` | Monta a versão de teste e confere num navegador, com um substituto do Claude (inclui recibo, cronômetro, ajustes que se gravam sozinhos e a ficha que se atualiza por baixo) |
 
 Os comprovantes de `testes/amostras/` são **fictícios** e trazem a faixa “amostra de teste — sem valor”.

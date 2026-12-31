@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarFerramenta, pixDeTeste, SENHA, CHAVE, DIA } from './apoio.js';
 
-async function pagar(f, cliente, { valor, data, n }) {
-  const r = await f.pedir('POST', '/api/lancamentos/manual', { valor, data, cliente_id: cliente.id, ja_confirmado: true, tipo: 'pix' });
+async function pagar(f, cliente, { valor, data, hora, n }) {
+  const r = await f.pedir('POST', '/api/lancamentos/manual', { valor, data, hora, cliente_id: cliente.id, ja_confirmado: true, tipo: 'pix' });
   assert.equal(r.status, 200, 'pagamento ' + n);
   return r.dados.lancamento;
 }
@@ -40,11 +40,12 @@ test('B2 e B3: saldo, contador de dias/horas/minutos, alerta e quitação', asyn
   assert.deepEqual([s.contador.dias, s.contador.horas, s.contador.minutos], [3, 2, 5]);
   assert.equal(s.alerta, false);
 
-  // pagou 400 no dia 05/12 às 12h (hora padrão do lançamento manual): contador zera a partir dali
-  await pagar(f, c, { valor: '400', data: '2026-12-05' });
-  f.relogio.agora = new Date('2026-12-06T18:30:00Z'); // 1 dia, 3 h e 30 min depois
+  // pagou 400 no dia 05/12 às 11h30 (hora informada): o contador recomeça a partir da hora do pagamento
+  await pagar(f, c, { valor: '400', data: '2026-12-05', hora: '11:30' });
+  f.relogio.agora = new Date('2026-12-06T18:00:00Z'); // 1 dia, 3 h e 30 min depois
   s = (await f.pedir('GET', '/api/clientes/' + c.id)).dados.cliente;
   assert.equal(s.contador.sem_pagamento, false);
+  assert.equal(s.contador.so_data, false);
   assert.deepEqual([s.contador.dias, s.contador.horas, s.contador.minutos], [1, 3, 30]);
   assert.equal(s.saldo.em_aberto_centavos, 60000);
   assert.equal(s.alerta, false);

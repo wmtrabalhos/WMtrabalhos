@@ -82,6 +82,33 @@ export function ultimoVencimento(dia, hojeLocal) {
   return `${ano}-${String(mes).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
 }
 
+// Próximo dia de vencimento DEPOIS de hoje (dia fixo do mês; meses curtos usam o último dia).
+export function proximoVencimento(dia, hojeLocal) {
+  const [a, m, d] = hojeLocal.split('-').map(Number);
+  const noMes = (ano, mes) => Math.min(dia, new Date(Date.UTC(ano, mes, 0)).getUTCDate());
+  let ano = a, mes = m;
+  if (noMes(ano, mes) <= d) {
+    mes += 1;
+    if (mes === 13) { mes = 1; ano += 1; }
+  }
+  return `${ano}-${String(mes).padStart(2, '0')}-${String(noMes(ano, mes)).padStart(2, '0')}`;
+}
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+// "2026-12-30" -> "30 de dezembro de 2026" (para recibos)
+export function dataPorExtenso(dataLocal) {
+  if (!dataValida(dataLocal)) return null;
+  const [a, m, d] = dataLocal.split('-').map(Number);
+  return `${d === 1 ? '1º' : d} de ${MESES[m - 1]} de ${a}`;
+}
+
+// "2026-12-30" -> "30/12/2026"
+export function dataBR(dataLocal) {
+  if (!dataValida(dataLocal)) return null;
+  const [a, m, d] = dataLocal.split('-');
+  return `${d}/${m}/${a}`;
+}
+
 export function somarDias(dataLocal, dias) {
   const [a, m, d] = dataLocal.split('-').map(Number);
   return new Date(Date.UTC(a, m - 1, d) + dias * MS_DIA).toISOString().slice(0, 10);

@@ -51,6 +51,13 @@ const DESENHOS = {
   relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   lapis: '<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>',
   lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  recibo: '<path d="M7 3h10a1 1 0 0 1 1 1v17l-3-1.800-3 1.800-3-1.800L6 21V4a1 1 0 0 1 1-1z"/><path d="M9.500 8h5M9.500 12h5M9.500 16h2.500"/>',
+  copiar: '<rect x="8" y="8" width="12" height="12" rx="2.500"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  baixar: '<path d="M12 4v11"/><path d="M7 10.500l5 5 5-5"/><path d="M5 20h14"/>',
+  imprimir: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',
+  imagem: '<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.600"/><path d="M5 17l5-4.500 3.500 3 2.500-2 3.500 3.500"/>',
+  certo: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  calendario: '<rect x="4" y="5" width="16" height="15" rx="2.500"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>',
 };
 export function icone(nome, classe) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -81,6 +88,7 @@ export function dataBR(dataLocal) {
 const FUSO_MS = -3 * 3600 * 1000; // Brasília
 export function hojeLocal() { return new Date(Date.now() + FUSO_MS).toISOString().slice(0, 10); }
 export function mesAtual() { return hojeLocal().slice(0, 7); }
+export function horaLocal() { return new Date(Date.now() + FUSO_MS).toISOString().slice(11, 16); } // "20:27", horário de Brasília
 export function instanteBR(iso) {
   if (!iso) return '';
   const t = new Date(new Date(iso).getTime() + FUSO_MS).toISOString();
@@ -93,11 +101,71 @@ export function mesVizinho(mes, passo) {
   const d = new Date(Date.UTC(a, m - 1 + passo, 1));
   return d.toISOString().slice(0, 7);
 }
-// Contador: "12 d 4 h 10 min" a partir de um instante, pelo relógio do aparelho.
-export function contadorDesde(iso) {
-  const total = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
-  const d = Math.floor(total / 1440), h = Math.floor((total % 1440) / 60), m = total % 60;
-  return `${d} d ${h} h ${m} min`;
+
+// ---------- Cronômetro do cliente (etapa B3)
+// Tempo desde o último pagamento confirmado (ou desde o cadastro), pelo relógio do aparelho.
+//   com horário:  "há 00:06:32"  ·  "há 1 dia e 00:56:12"   (horas:minutos:segundos, andando ao vivo)
+//   só com data:  "hoje"  ·  "há 1 dia"  ·  "há 12 dias"     (pagamento lançado sem hora)
+const dois = (n) => String(n).padStart(2, '0');
+export function partesDoTempo(iso) {
+  const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  return { dias: Math.floor(s / 86400), horas: Math.floor((s % 86400) / 3600), minutos: Math.floor((s % 3600) / 60), segundos: s % 60, total_segundos: s };
+}
+export function tempoDesde(iso, soData) {
+  if (soData) {
+    const dia = (t) => Math.floor((t + FUSO_MS) / 86400000);
+    const dias = Math.max(0, dia(Date.now()) - dia(new Date(iso).getTime()));
+    return dias === 0 ? 'hoje' : `há ${dias} dia${dias === 1 ? '' : 's'}`;
+  }
+  const t = partesDoTempo(iso);
+  const relogio = `${dois(t.horas)}:${dois(t.minutos)}:${dois(t.segundos)}`;
+  return t.dias ? `há ${t.dias} dia${t.dias === 1 ? '' : 's'} e ${relogio}` : `há ${relogio}`;
+}
+function tempoFalado(iso, soData) {
+  if (soData) return tempoDesde(iso, true);
+  const t = partesDoTempo(iso);
+  return `há ${t.dias} dia${t.dias === 1 ? '' : 's'}, ${t.horas} hora${t.horas === 1 ? '' : 's'} e ${t.minutos} minuto${t.minutos === 1 ? '' : 's'}`;
+}
+// Elemento que mostra o cronômetro e anda sozinho. "contador" é o que a etapa B3 devolve.
+export function cronometro(contador, classe = '') {
+  const no = el('strong', { class: 'cronometro ' + classe, 'data-desde': contador.desde, 'data-so-data': contador.so_data ? '1' : null,
+    title: tempoFalado(contador.desde, contador.so_data), text: tempoDesde(contador.desde, contador.so_data) });
+  return no;
+}
+function andarCronometros() {
+  for (const no of document.querySelectorAll('[data-desde]')) {
+    const texto = tempoDesde(no.dataset.desde, no.dataset.soData === '1');
+    if (no.textContent !== texto) no.textContent = texto;
+  }
+  // barra "falta X para o aviso" da ficha do cliente
+  for (const no of document.querySelectorAll('[data-meta-desde]')) {
+    const limite = Number(no.dataset.metaDias) * 86400;
+    const passou = Math.max(0, (Date.now() - new Date(no.dataset.metaDesde).getTime()) / 1000);
+    no.style.width = Math.min(100, (passou / limite) * 100).toFixed(2) + '%';
+  }
+}
+setInterval(andarCronometros, 1000);
+
+// ---------- Números que mudam "andando" (em vez de trocar de uma vez)
+const movimentoReduzido = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ultimoValor = new Map();
+export function valorAnimado(chave, centavos, formatar = reais) {
+  const no = el('strong', { class: 'ladrilho-valor', text: formatar(centavos) });
+  const de = ultimoValor.get(chave);
+  ultimoValor.set(chave, centavos);
+  if (de === undefined || de === centavos || movimentoReduzido()) return no;
+  const inicio = performance.now();
+  const dura = 520;
+  no.textContent = formatar(de);
+  no.classList.add('mudou');
+  const passo = (agora) => {
+    const p = Math.min(1, (agora - inicio) / dura);
+    const suave = 1 - Math.pow(1 - p, 3);
+    no.textContent = formatar(Math.round(de + (centavos - de) * suave));
+    if (p < 1) requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+  return no;
 }
 
 export const ESTADOS = {
@@ -130,7 +198,7 @@ export function avisar(texto, tipo = 'info', ms) {
   while (area.children.length >= 2) area.firstChild.remove();
   const no = el('div', { class: 'aviso-rapido aviso-' + tipo }, texto);
   area.append(no);
-  setTimeout(() => no.remove(), ms || (tipo === 'erro' ? 7000 : 3500));
+  setTimeout(() => { no.classList.add('saindo'); setTimeout(() => no.remove(), 220); }, ms || (tipo === 'erro' ? 7000 : 3500));
   return no;
 }
 // Todo erro aparece com o código da etapa: é ele que diz onde mexer (docs/CODIGOS-DE-ERRO.md).
@@ -140,33 +208,87 @@ export function mostrarErro(e) {
 }
 
 // ---------- Folha: janela que sobe por cima da tela. Fechar não altera nada.
-export function abrirFolha(titulo, montar, { larga } = {}) {
+// As folhas abertas ficam numa pilha (uma pode abrir outra por cima).
+//   chave: identifica o que a folha mostra (ex.: "cliente:ID"). Pedir de novo a mesma chave
+//          não empilha outra janela igual: volta para a que já está aberta.
+//   viva:  a folha mostra dados que podem mudar por baixo (ficha do cliente, lançamento).
+//          Depois de QUALQUER alteração, todas as folhas vivas são remontadas com os dados novos —
+//          foi a falta disso que deixava a ficha do cliente com o saldo antigo.
+const pilha = [];
+export async function remontarFolhas() {
+  for (const f of pilha.slice()) {
+    if (!f.viva || !pilha.includes(f)) continue;
+    try { await f.remontar(); } catch (_) { f.fechar(true); } // o registro pode ter deixado de existir
+  }
+}
+// Fecha todas as janelas de uma vez (ex.: ao sair para outra tela a partir de uma janela).
+export function fecharFolhas() { for (const f of pilha.slice().reverse()) f.fechar(true); }
+export function abrirFolha(titulo, montar, { larga, chave, viva, classe } = {}) {
+  if (chave) {
+    const igual = pilha.find((f) => f.chave === chave);
+    if (igual) {
+      for (const acima of pilha.slice(pilha.indexOf(igual) + 1).reverse()) acima.fechar(true);
+      igual.remontar().catch(mostrarErro);
+      return igual;
+    }
+  }
   const corpo = el('div', { class: 'folha-corpo' });
   const rodape = el('footer', { class: 'folha-rodape' });
-  const dlg = el('dialog', { class: 'folha' + (larga ? ' folha-larga' : '') },
+  const dlg = el('dialog', { class: 'folha' + (larga ? ' folha-larga' : '') + (classe ? ' ' + classe : '') },
     el('header', { class: 'folha-topo' },
       el('h2', { text: titulo }),
-      el('button', { class: 'botao-icone', type: 'button', 'aria-label': 'Fechar', onclick: () => dlg.close() }, icone('fechar'))),
+      el('button', { class: 'botao-icone', type: 'button', 'aria-label': 'Fechar', onclick: () => controle.fechar() }, icone('fechar'))),
     corpo, rodape);
-  dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); });
-  dlg.addEventListener('close', () => { areaDeAvisos(); dlg.remove(); if (controle.aoFechar) controle.aoFechar(); });
+  let fechando = false;
   const controle = {
-    corpo, rodape, fechar: () => dlg.close(), aoFechar: null,
+    corpo, rodape, chave: chave || null, viva: !!viva, aoFechar: null, dialogo: dlg,
+    fechar(semAnimar) {
+      if (!dlg.open || fechando) return;
+      if (semAnimar === true || movimentoReduzido()) { dlg.close(); return; }
+      fechando = true;
+      dlg.classList.add('saindo');
+      setTimeout(() => { if (dlg.open) dlg.close(); }, 170);
+    },
     titulo(t) { dlg.querySelector('h2').textContent = t; },
-    async remontar() {
-      const novo = el('div', { class: 'folha-corpo' });
-      const novoRodape = el('footer', { class: 'folha-rodape' });
-      controle.corpo = novo; controle.rodape = novoRodape;
-      await montar(novo, controle);
-      const rolagem = dlg.querySelector('.folha-corpo').scrollTop;
-      dlg.querySelector('.folha-corpo').replaceWith(novo);
-      dlg.querySelector('.folha-rodape').replaceWith(novoRodape);
-      novo.scrollTop = rolagem;
+    // Remonta com os dados de agora. Dois pedidos ao mesmo tempo nunca correm juntos:
+    // o segundo espera o primeiro e roda mais uma vez depois dele.
+    remontar() {
+      if (emCurso) { pedeOutra = true; return emCurso; }
+      emCurso = (async () => {
+        try { do { pedeOutra = false; await montarUmaVez(); } while (pedeOutra); } finally { emCurso = null; }
+      })();
+      return emCurso;
     },
   };
+  let emCurso = null;
+  let pedeOutra = false;
+  async function montarUmaVez() {
+    const novo = el('div', { class: 'folha-corpo' });
+    const novoRodape = el('footer', { class: 'folha-rodape' });
+    controle.corpo = novo; controle.rodape = novoRodape;
+    await montar(novo, controle);
+    const antigo = dlg.querySelector('.folha-corpo');
+    const rolagem = antigo.scrollTop;
+    // o que estava aberto (ex.: "Histórico", "Editar a ficha") continua aberto
+    const abertos = [...antigo.querySelectorAll('details')].map((d) => d.open);
+    const novos = [...novo.querySelectorAll('details')];
+    if (novos.length === abertos.length) novos.forEach((d, i) => { d.open = abertos[i]; });
+    antigo.replaceWith(novo);
+    dlg.querySelector('.folha-rodape').replaceWith(novoRodape);
+    novo.scrollTop = rolagem;
+  }
+  dlg.addEventListener('click', (ev) => { if (ev.target === dlg) controle.fechar(); });
+  dlg.addEventListener('cancel', (ev) => { ev.preventDefault(); controle.fechar(); }); // tecla Esc
+  dlg.addEventListener('close', () => {
+    const i = pilha.indexOf(controle);
+    if (i >= 0) pilha.splice(i, 1);
+    areaDeAvisos(); dlg.remove();
+    if (controle.aoFechar) controle.aoFechar();
+  });
+  pilha.push(controle);
   document.body.append(dlg);
   dlg.showModal();
-  controle.remontar().catch((e) => { mostrarErro(e); dlg.close(); });
+  controle.remontar().catch((e) => { mostrarErro(e); controle.fechar(true); });
   return controle;
 }
 

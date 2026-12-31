@@ -1,21 +1,26 @@
 // PAINEL — PROCESSO B (CLIENTES): lista, ficha, saldo, contador e alerta.
 import { api } from './api.js';
 import { ctx } from './contexto.js';
-import { el, icone, reais, dataBR, contadorDesde, instanteBR, avisar, abrirFolha, perguntar, campo, botao, vazio, valorParaCampo, juntar } from './ui.js';
+import { el, icone, reais, dataBR, cronometro, valorAnimado, instanteBR, avisar, abrirFolha, perguntar, campo, botao, vazio, valorParaCampo, juntar } from './ui.js';
 import { cartaoLancamento } from './tela-lancamentos.js';
 
-// Uma linha da lista de clientes: nome, contador desde o último pagamento, saldo e alerta.
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+// Uma linha da lista de clientes: nome, cronômetro desde o último pagamento, saldo e avisos.
 export function linhaCliente(c) {
   const s = c.saldo;
   const pct = s.combinado_centavos ? Math.min(100, Math.round((s.pago_centavos / s.combinado_centavos) * 100)) : 0;
-  const atraso = c.vencimento && c.vencimento.em_atraso;
+  const v = c.vencimento;
+  const atraso = v && v.em_atraso;
   return el('button', { class: 'linha-cliente' + (c.alerta || atraso ? ' em-alerta' : ''), type: 'button', onclick: () => ctx.abrirCliente(c.id) },
     el('span', { class: 'cliente-nome' }, c.nome,
-      c.alerta ? el('span', { class: 'marca marca-grave' }, icone('alerta'), `${c.contador.dias} dias sem pagar`) : null,
-      atraso ? el('span', { class: 'marca marca-atencao' }, icone('alerta'), `vencimento atrasado há ${c.vencimento.dias_de_atraso} d`) : null),
-    el('span', { class: 'cliente-contador' }, icone('relogio'),
-      el('span', { text: c.contador.sem_pagamento ? 'sem pagamento há ' : 'último pagamento há ' }),
-      el('strong', { 'data-desde': c.contador.desde, text: contadorDesde(c.contador.desde) })),
+      c.alerta ? el('span', { class: 'marca marca-grave' }, icone('alerta'), `${plural(c.contador.dias, 'dia', 'dias')} sem pagar`) : null,
+      atraso ? el('span', { class: 'marca marca-atencao' }, icone('alerta'), `vencimento atrasado há ${plural(v.dias_de_atraso, 'dia', 'dias')}`) : null,
+      v && v.vence_hoje ? el('span', { class: 'marca marca-hoje' }, icone('calendario'), 'vence hoje') : null),
+    el('span', { class: 'cliente-contador' },
+      el('span', { class: 'pulso' + (c.contador.so_data ? ' parado' : ''), 'aria-hidden': 'true' }),
+      el('span', { text: c.contador.sem_pagamento ? 'nenhum pagamento · cadastrado ' : 'último pagamento ' }),
+      cronometro(c.contador)),
     el('span', { class: 'cliente-saldo' },
       s.quitado ? el('strong', { class: 'quitado', text: 'Quitado' }) : el('strong', { text: reais(s.em_aberto_centavos) + ' em aberto' }),
       el('small', { text: `${reais(s.pago_centavos)} de ${reais(s.combinado_centavos)}` })),
@@ -70,30 +75,56 @@ ctx.novoCliente = function (depois) {
     juntar(corpo, ...formulario({}, async (campos) => {
       await api('POST', '/api/clientes', campos);
       avisar('Cliente cadastrado.', 'ok');
-      folha.fechar();
-      ctx.atualizar();
+      folha.fechar(true);
+      await ctx.atualizar();
       if (typeof depois === 'function') depois();
     }));
   });
 };
 
+// ---------- Ficha do cliente
+// É uma janela "viva": depois de qualquer alteração (confirmar, negar, reabrir, lançar, corrigir),
+// ela é remontada com o saldo e o cronômetro novos, mesmo estando por baixo de outra janela.
 ctx.abrirCliente = function (id) {
   const folha = abrirFolha('Cliente', async (corpo) => {
     const { cliente: c, lancamentos } = await api('GET', '/api/clientes/' + encodeURIComponent(id));
     folha.titulo(c.nome);
     const s = c.saldo;
-    const atraso = c.vencimento && c.vencimento.em_atraso;
+    const v = c.vencimento;
+    const k = c.contador;
+    const devendo = s.em_aberto_centavos > 0;
+
+    const explicaRelogio = k.sem_pagamento
+      ? `Cadastrado em ${instanteBR(c.criado_em)}. O cronômetro recomeça quando um pagamento for confirmado.`
+      : k.so_data
+        ? `Pago em ${instanteBR(c.ultimo_pagamento_em).split(' às ')[0]}, lançado sem horário: a conta é em dias inteiros.`
+        : `Pago em ${instanteBR(c.ultimo_pagamento_em)}. O cronômetro conta desde a hora do pagamento, e não do clique em confirmar.`;
+
     juntar(corpo,
-      c.alerta ? el('div', { class: 'aviso aviso-grave' }, icone('alerta'), el('span', { text: `Há ${c.contador.dias} dias sem pagamento confirmado (o alerta é a partir de ${c.limite_dias} dias).` })) : null,
-      atraso ? el('div', { class: 'aviso aviso-atencao' }, icone('alerta'), el('span', { text: `Vencimento de ${dataBR(c.vencimento.ultimo)} sem pagamento — ${c.vencimento.dias_de_atraso} dia(s) de atraso.` })) : null,
-      el('div', { class: 'contador-grande' }, icone('relogio'),
-        el('span', { text: c.contador.sem_pagamento ? 'Sem pagamento desde o cadastro, há' : 'Último pagamento confirmado há' }),
-        el('strong', { 'data-desde': c.contador.desde, text: contadorDesde(c.contador.desde) }),
-        c.ultimo_pagamento_em ? el('small', { text: 'em ' + instanteBR(c.ultimo_pagamento_em) }) : null),
+      c.alerta ? el('div', { class: 'aviso aviso-grave' }, icone('alerta'), el('span', { text: `Há ${plural(k.dias, 'dia', 'dias')} sem pagamento confirmado (o aviso é a partir de ${plural(c.limite_dias, 'dia', 'dias')}).` })) : null,
+      v && v.em_atraso ? el('div', { class: 'aviso aviso-atencao' }, icone('alerta'), el('span', { text: `Vencimento de ${dataBR(v.ultimo)} sem pagamento: ${plural(v.dias_de_atraso, 'dia', 'dias')} de atraso.` })) : null,
+      v && v.vence_hoje ? el('div', { class: 'aviso aviso-hoje' }, icone('calendario'), el('span', { text: `O vencimento é hoje (${dataBR(v.ultimo)}) e ainda não há pagamento para ele.` })) : null,
+
+      el('div', { class: 'contador-grande' + (c.alerta ? ' em-alerta' : '') },
+        el('div', { class: 'contador-linha' },
+          el('span', { class: 'pulso' + (k.so_data ? ' parado' : ''), 'aria-hidden': 'true' }),
+          el('span', { class: 'contador-rotulo', text: k.sem_pagamento ? 'Nenhum pagamento confirmado · cadastrado' : 'Último pagamento confirmado' }),
+          cronometro(k, 'cronometro-grande')),
+        k.so_data ? null : el('small', { class: 'contador-legenda', text: 'horas : minutos : segundos' }),
+        el('small', { text: explicaRelogio }),
+        devendo ? el('div', { class: 'meta' },
+          el('span', { class: 'barra' }, el('span', { class: 'barra-cheia barra-meta', 'data-meta-desde': k.desde, 'data-meta-dias': String(c.limite_dias),
+            style: `width:${Math.min(100, (k.total_minutos / (c.limite_dias * 1440)) * 100).toFixed(2)}%` })),
+          el('small', { text: `Aviso aos ${plural(c.limite_dias, 'dia', 'dias')} sem pagar${c.alerta_dias ? ' (prazo próprio deste cliente)' : ' (prazo geral dos Ajustes)'}.` })) : null),
+
+      v ? el('p', { class: 'linha-vencimento' }, icone('calendario'),
+        el('span', { text: `Vence todo dia ${v.dia}. Próximo: ${dataBR(v.proximo)} (${v.dias_para_proximo === 1 ? 'amanhã' : 'em ' + v.dias_para_proximo + ' dias'}).` })) : null,
+
       el('div', { class: 'ladrilhos' },
-        el('div', { class: 'ladrilho' }, el('span', { class: 'ladrilho-rotulo', text: 'Combinado' }), el('strong', { class: 'ladrilho-valor', text: reais(s.combinado_centavos) })),
-        el('div', { class: 'ladrilho ladrilho-verde' }, el('span', { class: 'ladrilho-rotulo', text: 'Pago (confirmado)' }), el('strong', { class: 'ladrilho-valor', text: reais(s.pago_centavos) }), el('small', { text: `${c.qtd_pagamentos} pagamento${c.qtd_pagamentos === 1 ? '' : 's'}` })),
-        el('div', { class: 'ladrilho ladrilho-forte' }, el('span', { class: 'ladrilho-rotulo', text: s.quitado ? 'Situação' : 'Em aberto' }), el('strong', { class: 'ladrilho-valor', text: s.quitado ? 'Quitado' : reais(s.em_aberto_centavos) }),
+        el('div', { class: 'ladrilho' }, el('span', { class: 'ladrilho-rotulo', text: 'Combinado' }), valorAnimado(`cliente:${c.id}:combinado`, s.combinado_centavos)),
+        el('div', { class: 'ladrilho ladrilho-verde' }, el('span', { class: 'ladrilho-rotulo', text: 'Pago (confirmado)' }), valorAnimado(`cliente:${c.id}:pago`, s.pago_centavos), el('small', { text: plural(c.qtd_pagamentos, 'pagamento', 'pagamentos') })),
+        el('div', { class: 'ladrilho ladrilho-forte' }, el('span', { class: 'ladrilho-rotulo', text: s.quitado ? 'Situação' : 'Em aberto' }),
+          s.quitado ? el('strong', { class: 'ladrilho-valor', text: 'Quitado' }) : valorAnimado(`cliente:${c.id}:aberto`, s.em_aberto_centavos),
           s.a_confirmar_centavos ? el('small', { text: reais(s.a_confirmar_centavos) + ' a confirmar' }) : null)),
       el('div', { class: 'linha-botoes' },
         el('button', { class: 'botao botao-primario', type: 'button', onclick: () => ctx.lancarAMao(c.id) }, icone('mais'), 'Lançar pagamento')),
@@ -106,7 +137,7 @@ ctx.abrirCliente = function (id) {
           el('span', { text: [p.nome, p.documento].filter(Boolean).join(' · ') }),
           el('button', { class: 'botao-icone', type: 'button', 'aria-label': 'Remover', onclick: async () => {
             await api('PATCH', '/api/clientes/' + c.id, { pagadores: c.pagadores.filter((_, j) => j !== i) });
-            await folha.remontar();
+            await ctx.atualizar();
           } }, icone('lixo'))))));
     }
 
@@ -114,8 +145,7 @@ ctx.abrirCliente = function (id) {
     juntar(editar, ...formulario(c, async (campos) => {
       await api('PATCH', '/api/clientes/' + c.id, campos);
       avisar('Ficha atualizada.', 'ok');
-      ctx.atualizar();
-      await folha.remontar();
+      await ctx.atualizar();
     }),
     botao(c.arquivado ? 'Reativar cliente' : 'Arquivar cliente', async () => {
       if (!c.arquivado) {
@@ -124,9 +154,10 @@ ctx.abrirCliente = function (id) {
       }
       await api('PATCH', '/api/clientes/' + c.id, { arquivado: !c.arquivado });
       avisar(c.arquivado ? 'Cliente reativado.' : 'Cliente arquivado.', 'ok');
-      folha.fechar();
-      ctx.atualizar();
+      folha.fechar(true);
+      await ctx.atualizar();
     }, ''));
     juntar(corpo, editar);
-  }, { larga: true });
+  }, { larga: true, chave: 'cliente:' + id, viva: true });
+  return folha;
 };

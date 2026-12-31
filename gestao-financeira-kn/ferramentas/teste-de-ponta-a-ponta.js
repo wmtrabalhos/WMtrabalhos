@@ -74,9 +74,18 @@ try {
   await page.getByPlaceholder('Apelido').fill('Conta do escritório');
   await page.getByPlaceholder('Nome como aparece no comprovante').fill('Escritório Exemplo Advocacia');
   await page.getByPlaceholder('CPF ou CNPJ').fill('12.345.678/0001-90');
-  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
-  await page.getByText('Ajustes salvos.').waitFor();
-  ok('conta favorecida cadastrada nos Ajustes');
+  await page.locator('h3 .estado-campo.salvo').waitFor(); // grava sozinho: não existe botão "Salvar"
+  // trocar de aba logo depois de digitar não pode perder o valor (o prazo "voltava para 30")
+  await page.getByLabel('Avisar quando um cliente ficar sem pagar por (dias)').fill('45');
+  await irPara('Clientes');
+  await irPara('Ajustes');
+  assert.equal(await page.getByLabel('Avisar quando um cliente ficar sem pagar por (dias)').inputValue(), '45');
+  assert.equal(await page.getByPlaceholder('CPF ou CNPJ').inputValue(), '12.345.678/0001-90');
+  await page.getByLabel('Registro profissional').fill('OAB/XX 00.000');
+  await page.getByLabel('Cidade').fill('Cidade Exemplo');
+  await page.getByLabel('Cidade').blur();
+  await page.locator('.campo-grupo', { hasText: 'Cidade' }).locator('.estado-campo.salvo').waitFor();
+  ok('Ajustes: cada campo se grava sozinho e continua lá depois de trocar de aba; conta favorecida cadastrada');
 
   // ---------- B1: clientes
   await irPara('Clientes');
@@ -119,6 +128,17 @@ try {
   assert.equal(await folha().locator('.faixa-estado .selo').innerText(), 'Confirmado');
   await page.waitForTimeout(300);
   await foto('04-lancamento-verde');
+  // ---------- A8: recibo do pagamento confirmado
+  await folha().getByRole('button', { name: 'Emitir recibo' }).click();
+  await folha().locator('.recibo-papel').waitFor();
+  assert.match(await folha().locator('h2').innerText(), /Recibo nº 0001\/\d{4}/);
+  assert.match(await folha().locator('.recibo-papel').innerText(), /R\$ 800,00 \(oitocentos reais\)/);
+  const [baixado] = await Promise.all([page.waitForEvent('download'), folha().getByRole('button', { name: 'Baixar PDF' }).click()]);
+  assert.match(baixado.suggestedFilename(), /^recibo-0001-\d{4}\.pdf$/);
+  await foto('04b-recibo');
+  await fecharFolha();
+  await folha().getByRole('button', { name: /Ver recibo nº 0001/ }).waitFor();
+  ok('recibo nº 0001 emitido do pagamento confirmado; PDF baixado; a janela do pagamento passa a mostrar o recibo');
   await fecharFolha();
   await page.locator('.ladrilho-verde .ladrilho-valor', { hasText: 'R$ 800,00' }).waitFor();
   ok('"Confirmar pagamento": fica VERDE e entra no balanço (R$ 800,00)');
@@ -218,9 +238,29 @@ try {
   await folha().getByText('Quem costuma pagar por este cliente').waitFor();
   await folha().locator('.lista-simples li', { hasText: 'Pedro Parente Fictício' }).waitFor();
   assert.match(await folha().locator('.ladrilho-forte .ladrilho-valor').innerText(), /R\$ 550,00/);
+  const relogio = await folha().locator('.cronometro-grande').innerText();
+  await page.waitForTimeout(1300);
+  assert.notEqual(await folha().locator('.cronometro-grande').innerText(), relogio, 'o cronômetro anda sozinho');
   await foto('11-ficha-do-cliente');
+  // negar um pagamento aberto de dentro da ficha: a ficha, por baixo, tem de mostrar o saldo novo
+  await folha().locator('.cartao-lancamento.estado-verde').first().click();
+  await folha().getByRole('button', { name: 'Reabrir' }).click();
+  await folha().locator('.faixa-amarelo').waitFor();
+  await folha().getByRole('button', { name: 'Negar' }).click();
+  await page.locator('dialog.pergunta[open]').getByRole('button', { name: 'Negar' }).click();
+  await folha().locator('.faixa-vermelho').waitFor();
   await fecharFolha();
-  ok('ficha: R$ 1.250,00 pagos, R$ 550,00 em aberto, contador correndo e o pagador terceiro lembrado');
+  await folha().locator('.ladrilho-verde .ladrilho-valor', { hasText: 'R$ 0,00' }).waitFor();
+  assert.match(await folha().locator('.ladrilho-forte .ladrilho-valor').innerText(), /R\$ 1\.800,00/);
+  // e volta a confirmar, para o resto do roteiro
+  await folha().locator('.cartao-lancamento.estado-vermelho').first().click();
+  await folha().getByRole('button', { name: 'Reabrir' }).click();
+  await folha().getByRole('button', { name: 'Confirmar pagamento' }).click();
+  await folha().locator('.faixa-verde').waitFor();
+  await fecharFolha();
+  await folha().locator('.ladrilho-verde .ladrilho-valor', { hasText: 'R$ 1.250,00' }).waitFor();
+  await fecharFolha();
+  ok('ficha: R$ 1.250,00 pagos, R$ 550,00 em aberto, cronômetro ao vivo, pagador terceiro lembrado; negar por dentro da ficha zera o "Pago" e confirmar de novo devolve');
 
   // ---------- D: ocorrências e segurança
   await irPara('Ajustes');

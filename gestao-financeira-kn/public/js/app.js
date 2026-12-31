@@ -1,12 +1,13 @@
 // PAINEL — ponto de partida: decide entre instalar, entrar ou mostrar as telas, e cuida da navegação.
 import { api, quandoPerderSessao } from './api.js';
 import { ctx } from './contexto.js';
-import { el, limpar, icone, avisar, mostrarErro, campo, botao, juntar } from './ui.js';
+import { el, limpar, icone, avisar, mostrarErro, campo, botao, juntar, remontarFolhas } from './ui.js';
 import { telaPainel } from './tela-painel.js';
 import { telaLancamentos } from './tela-lancamentos.js';
 import { telaClientes } from './tela-clientes.js';
 import { telaSaidas } from './tela-saidas.js';
-import { telaAjustes } from './tela-ajustes.js';
+import { telaAjustes, ajustesGravados } from './tela-ajustes.js';
+import './tela-recibo.js';
 
 const TELAS = {
   painel: { rotulo: 'Painel', montar: telaPainel },
@@ -19,6 +20,7 @@ const TELAS = {
 const raiz = document.getElementById('app');
 let area = null;
 let desenho = 0;
+let telaMostrada = null; // para animar só quando troca de tela (e não a cada atualização de dados)
 
 function telaAtual() {
   const nome = location.hash.replace('#', '');
@@ -32,6 +34,7 @@ async function desenhar() {
   document.querySelectorAll('[data-tela]').forEach((a) => a.classList.toggle('ativo', a.dataset.tela === nome));
   const nova = el('main', { class: 'tela', id: 'tela' });
   try {
+    await ajustesGravados().catch(() => {}); // um ajuste recém-digitado é gravado antes de a tela ler os dados
     await TELAS[nome].montar(nova);
   } catch (e) {
     if (e.codigo === 'D1-07') return;
@@ -40,11 +43,17 @@ async function desenhar() {
   }
   if (minha !== desenho) return; // outra navegação começou depois desta
   const rolagem = window.scrollY;
+  if (telaMostrada !== nome) nova.classList.add('chegando');
+  telaMostrada = nome;
   area.replaceWith(nova);
   area = nova;
-  window.scrollTo(0, nova.dataset.tela === nome ? rolagem : rolagem);
+  window.scrollTo(0, rolagem);
 }
-ctx.atualizar = () => { desenhar(); };
+// Depois de qualquer alteração: redesenha a tela de fundo E as janelas abertas (ficha do cliente, lançamento).
+ctx.atualizar = async () => {
+  await desenhar();
+  await remontarFolhas();
+};
 
 function montarCasca() {
   const nav = (classe) => el('nav', { class: classe, 'aria-label': 'Telas' },

@@ -1,12 +1,13 @@
 // VERSÃO DE TESTE — ponto de entrada.
-// É a MESMA ferramenta (mesmas etapas em src/, mesmas telas em js/). Só três coisas mudam, todas aqui:
+// É a MESMA ferramenta (mesmas etapas em src/, mesmas telas em js/). Só quatro coisas mudam, todas aqui:
 //   1. o "servidor" roda dentro da própria página (o roteador é chamado direto, sem internet);
 //   2. os dados ficam guardados no próprio artefato (gaveta-espelhada.js) em vez do banco da hospedagem;
-//   3. a leitura do comprovante é feita pelo Claude da conta de quem está usando (leitor-pagina.js).
+//   3. a leitura do comprovante é feita pelo Claude da conta de quem está usando (leitor-pagina.js);
+//   4. o recibo é baixado pelo recurso de downloads do artefato, e não há botão de imprimir.
 // Não há senha: quem pode abrir o artefato pode usar.
 
 import { rotear } from '../src/roteador.js';
-import { usarTransporte, usarArquivos } from '../js/api.js';
+import { usarTransporte, usarArquivos, usarSalvar } from '../js/api.js';
 import { criarGavetaEspelhada } from './gaveta-espelhada.js';
 import { criarLeitorDaPagina } from './leitor-pagina.js';
 import { pdfParaImagem } from './pdf-para-imagem.js';
@@ -23,7 +24,7 @@ const usar = (nome) => (window.claude && typeof window.claude.use === 'function'
   ? comPrazo(window.claude.use(nome), 12000).catch(() => null)
   : Promise.resolve(null));
 
-const [db, assets, sample] = await Promise.all([usar('db'), usar('assets'), usar('sample')]);
+const [db, assets, sample, downloads] = await Promise.all([usar('db'), usar('assets'), usar('sample'), usar('downloads')]);
 
 let gaveta;
 let guarda = 'sim';
@@ -88,6 +89,11 @@ usarArquivos(async (id) => {
   enderecos.set(id, achado);
   return achado;
 });
+
+// Recibo: dentro do Claude a página não pode iniciar um download comum nem imprimir.
+// Baixar (PDF ou imagem) passa pelo recurso de downloads do artefato, que pede a confirmação de quem está usando;
+// se ele não estiver disponível, os botões de baixar não aparecem (copiar o texto e a imagem continuam).
+usarSalvar(downloads ? (nome, blob) => downloads.save({ filename: nome, data: blob }) : null, { salvar: !!downloads, imprimir: false });
 
 const painel = await import('../js/app.js');
 painel.iniciar();

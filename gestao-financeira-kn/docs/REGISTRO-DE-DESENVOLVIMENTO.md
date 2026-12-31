@@ -24,18 +24,23 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 | 30/12/2026 | Tudo que muda de um escritório para outro fica na tela de **Ajustes**, não no código. | Escolha técnica. |
 | 30/12/2026 | Hospedagem preparada para **Cloudflare Workers + D1**. | Escolha técnica **ainda não confirmada pelo contratante** — depende da conta dele. |
 | 30/12/2026 | Leitura dos comprovantes pelo **Claude (API da Anthropic)**, modelo padrão `claude-opus-5-6`, trocável por configuração. | Escolha técnica; **modelo e custo a confirmar** (ver PUBLICACAO.md). |
+| 30/12/2026 | A ferramenta **emite recibo** do pagamento confirmado. | Pedido do contratante depois do primeiro teste. |
+| 30/12/2026 | O cronômetro do cliente conta a partir da **data e hora do pagamento**, não do clique em “Confirmar”. | Escolha técnica **a confirmar pelo contratante** (ver B3). |
+| 30/12/2026 | Na tela de Ajustes nada depende de botão “Salvar”: cada campo se grava sozinho. | Escolha técnica, a partir de uma falha vista no teste. |
+| 30/12/2026 | Depois de qualquer alteração, a tela e **todas** as janelas abertas são atualizadas. | Escolha técnica, a partir de uma falha vista no teste. |
 
 ## Situação geral em 30/12/2026
 
 | Parte | Situação |
 |---|---|
-| Etapas A2 a A7, B, C, D e base | Construídas e testadas (35 testes automáticos) |
-| Painel (telas) | Construído e testado de ponta a ponta num navegador, em tamanho de celular e de computador (20 verificações) |
+| Etapas A2 a A8, B, C, D e base | Construídas e testadas (43 testes automáticos) |
+| Painel (telas) | Construído e testado de ponta a ponta num navegador, em tamanho de celular e de computador (21 verificações) |
+| Recibo (A8) | Construído e testado: número, texto, PDF e imagem. **O texto do recibo ainda não foi revisto pela dona do escritório** |
 | Banco de dados no Cloudflare (D1) | Testado no computador com o `wrangler dev` (mesmo motor); **não publicado** |
 | Leitura real pelo Claude (A3) | **Não exercitada**: não havia chave de API neste ambiente |
 | Entrada pelo WhatsApp (A1) | Testada com avisos simulados; **nunca recebeu um aviso real da Meta** |
 | Publicação na internet | **Pendente** — depende de conta de hospedagem |
-| Versão de teste que abre direto no Claude | Montada e criada como página privada na conta do contratante; conferida aqui com um substituto do Claude (6 verificações); **ainda não usada no Claude de verdade** |
+| Versão de teste que abre direto no Claude | Página privada na conta do contratante, **em uso por ele** desde 30/12/2026 (o primeiro teste dele gerou os ajustes registrados abaixo); conferida aqui com um substituto do Claude (11 verificações) |
 
 ---
 
@@ -53,6 +58,12 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 **Testes:** envio pelo painel (navegador); 8 testes do WhatsApp com avisos simulados (verificação, assinatura, filtros, repetição, coexistência, nota de texto, mídia que some, endereço fora da Meta).
 
 **Pendente:** teste com a Meta de verdade; confirmar a versão da API (`v23.0` é palpite configurável); escolher caminho A ou B.
+
+**30/12/2026 — hora no lançamento à mão (ajuste depois do teste do contratante)**
+- Motivo: um pagamento lançado à mão “hoje” entrava sem horário e o cronômetro do cliente mostrava 8 horas logo depois do lançamento (ver B3).
+- O que mudou: a janela “Lançar à mão” ganhou o campo **Hora**, já preenchido com a hora de agora. Mudando a data para outro dia, a hora é apagada (pode ser digitada). A observação do lançamento passa a aparecer no recibo.
+- Arquivos: `public/js/tela-lancamentos.js` (`ctx.lancarAMao`), `public/js/ui.js` (`horaLocal`). O servidor já aceitava a hora.
+- Teste: `testes/recibo-e-contador.test.js` (“pagamento só com data…”) e `npm run teste:conferir`.
 
 ## A2 — Arquivo
 
@@ -120,6 +131,23 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 
 **Testes:** caminho completo (amarelo → verde → reabrir → vermelho), tentativa de decidir duas vezes, confirmação sem cliente; no navegador, as três cores e o “fechar sem escolher”.
 
+**30/12/2026 — negar por dentro da ficha do cliente não atualizava a ficha (falha vista no teste do contratante)**
+- Motivo: ele abriu um pagamento a partir da ficha do cliente, reabriu e negou. No banco o saldo ficou certo, mas a ficha, que estava por baixo, continuou mostrando o valor como pago e o cartão verde. Só a janela de cima e a tela de fundo eram redesenhadas.
+- O que mudou: toda decisão (confirmar, negar, reabrir, corrigir) agora atualiza a tela de fundo e **todas** as janelas abertas (ver “Telas”). Reabrir um pagamento que tem recibo avisa antes e anula o recibo.
+- Arquivos: `public/js/tela-lancamentos.js` (`refazer`), `public/js/ui.js`, `public/js/app.js`, `src/processos/a-recebimento/a7-decisao.js` (`reabrir`).
+- Teste: `npm run teste:conferir` (“negar o pagamento por dentro da ficha…”) e `npm run testar:navegador`.
+
+## A8 — Recibo
+
+**30/12/2026 — construção (pedido do contratante: “ele não emite o recibo”)**
+- Motivo: no teste, ele procurou onde gerar um recibo para o cliente e não havia.
+- O que foi feito: etapa nova. Recibo só de pagamento **verde** e com cliente. Número `0001/AAAA` dado na primeira emissão e fixo dali em diante (pedir de novo é segunda via). Valor por extenso. “Referente a” = texto padrão dos Ajustes + assunto do cliente + observação do pagamento, com troca por recibo. Mostra o saldo do contrato (pode desligar nos Ajustes). Reabrir o pagamento anula o recibo; confirmando de novo, o mesmo número volta a valer.
+- Na tela: botão “Emitir recibo” na janela do pagamento confirmado; papel sempre branco; copiar texto, copiar imagem, baixar PDF, baixar imagem, imprimir. O PDF é montado na própria página, sem biblioteca.
+- Privacidade: o CPF do cliente e o de quem assina saem só em parte, como no resto da ferramenta; CNPJ sai inteiro.
+- Arquivos: `src/processos/a-recebimento/a8-recibo.js`, `src/base/extenso.js`, `src/erros.js` (A8-01, A8-02), `src/roteador.js` (rota), `src/processos/d-acesso/d2-ajustes.js` (dados de quem assina), `public/js/tela-recibo.js`, `public/js/api.js` (`salvarArquivo`), `public/estilo.css` (bloco “Recibo”).
+- Testes: `testes/recibo-e-contador.test.js` (extenso; número, segunda via, anulação, numeração por ano, quem pagou, saldo). No navegador: papel na tela, texto copiado, PDF e imagem entregues (`npm run teste:conferir`) e download de verdade do PDF (`npm run testar:navegador`).
+- **A confirmar com a dona:** o texto do recibo (é um modelo simples de recibo de honorários), se o saldo deve aparecer, e se o CPF de quem assina deve sair inteiro. **Não verificado:** a impressão (não foi impressa nenhuma folha).
+
 ---
 
 # Processo B — Clientes
@@ -142,6 +170,8 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 
 **Testes:** saldo depois de confirmar, negar, reabrir e quitar.
 
+**30/12/2026 — ajuste.** O saldo passou a guardar se o último pagamento confirmado tinha horário (`ultimo_pagamento_so_data`), para o cronômetro (B3). A conta do saldo não mudou. Arquivo: `b2-saldo.js`. Teste: `testes/recibo-e-contador.test.js`.
+
 ## B3 — Contador e alerta
 
 **30/12/2026 — construção.**
@@ -152,6 +182,14 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 **Testes:** contador minuto a minuto, alerta aos 30 dias, prazo próprio, quitação, atraso por vencimento, pagamento adiantado.
 
 **Pendente:** confirmar com a dona o prazo padrão do alerta e se ela quer controle parcela por parcela.
+
+**30/12/2026 — cronômetro (falhas vistas no teste do contratante: “o cronômetro não está funcionando direito”)**
+- O que ele viu: (1) um pagamento lançado à mão “agora” apareceu com mais de 8 horas; (2) um Pix do dia anterior, confirmado na hora, apareceu com “1 d 0 h 56 min” — ele esperava começar do zero; (3) cliente cadastrado no dia do vencimento apareceu como “vencimento atrasado há 0 d”; (4) o número só mudava a cada 30 segundos, parecendo parado.
+- Causas: (1) pagamento sem horário era contado a partir do meio-dia; (2) a conta parte da hora do pagamento, não do clique — a tela não dizia isso; (3) o dia do vencimento já contava como atraso; (4) relógio lento.
+- O que mudou: pagamento sem horário conta em dias inteiros (“hoje”, “há 1 dia”) e o lançamento à mão passou a ter hora (A1). A ficha diz de onde a conta parte (“Pago em 29/12 às 19:29. O cronômetro conta desde a hora do pagamento, e não do clique em confirmar”). No dia do vencimento aparece “vence hoje”; atraso só do dia seguinte em diante. O cronômetro anda segundo a segundo, com dias e horas:minutos:segundos, e a ficha tem uma barra até o prazo do aviso e o próximo vencimento.
+- **Decisão que ficou comigo e precisa de confirmação:** manter a conta a partir da hora do pagamento. Para o escritório, “há quanto tempo o cliente não paga” é o tempo desde o pagamento. Se a dona preferir contar do clique, a troca é em um ponto (ver MAPA, B3, “Para mudar”).
+- Arquivos: `src/processos/b-clientes/b3-contador.js`, `b2-saldo.js`, `src/base/datas.js` (`proximoVencimento`), `public/js/ui.js` (`tempoDesde`, `cronometro`), `public/js/tela-clientes.js`.
+- Testes: `testes/recibo-e-contador.test.js` (com e sem hora; “vence hoje”; próximo vencimento) e `testes/b-c-d.test.js` (ajustado para pagamento com hora). No navegador: o texto do cronômetro muda sozinho em 1,3 s.
 
 ---
 
@@ -173,6 +211,8 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 
 **Limite conhecido:** sem extrato, o balanço é o que foi lançado e confirmado na ferramenta, não o saldo do banco.
 
+**30/12/2026 — painel mais interativo (pedido do contratante).** Os ladrilhos “Entradas confirmadas” e “Saídas” viraram botões que levam à lista de onde o número vem; os valores mudam “andando” quando o número muda. Arquivos: `public/js/tela-painel.js`, `tela-lancamentos.js` (`ctx.filtrarLancamentos`), `ui.js` (`valorAnimado`). Conferido no navegador (o ladrilho de entradas abre a lista só com os verdes).
+
 ---
 
 # Processo D — Acesso
@@ -191,6 +231,14 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 
 **Testes:** gravação, CPF da conta mascarado, campos inválidos.
 
+**30/12/2026 — o prazo do aviso “voltava para 30” (falha vista no teste do contratante)**
+- Motivo: ele digitou 3 dias e, ao sair e voltar para a aba, estava 30. O histórico do teste mostra que só o botão “Salvar WhatsApp” foi clicado: o campo do prazo ficava em outro bloco, com outro botão “Salvar”, e o valor digitado nunca chegou a ser enviado.
+- O que mudou: a tela não tem mais botão “Salvar”. Cada campo é gravado sozinho ao mudar e mostra “Salvando…” e “Salvo”. O servidor aceita cada campo isolado. Antes de desenhar qualquer tela, o painel espera as gravações pendentes.
+- Também entrou nesta tela o bloco **Recibo** (quem assina, registro, CPF/CNPJ, cidade, texto do “referente a”, mostrar saldo) — ver A8.
+- Arquivos: `public/js/tela-ajustes.js` (`campoQueSalva`, `ajustesGravados`), `src/processos/d-acesso/d2-ajustes.js`, `public/js/app.js`.
+- Testes: `testes/recibo-e-contador.test.js` (“cada campo dos ajustes é gravado sozinho…”); no navegador, digitar o prazo, trocar de aba na mesma hora e voltar (`npm run teste:conferir` e `npm run testar:navegador`).
+- **Observação:** o valor que ele digitou no teste (3 dias) não foi gravado por mim no banco dele; ele digita de novo.
+
 ---
 
 # Base (Z)
@@ -202,6 +250,22 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 **30/12/2026 — correção durante os testes.** Dois registros criados no mesmo milésimo de segundo podiam aparecer fora de ordem no histórico. O identificador passou a carregar um número de ordem.
 
 **Testes:** o mesmo roteiro roda nas duas gavetas; a de D1 também foi exercitada pelo teste de navegador contra o `wrangler dev`.
+
+**30/12/2026 — rota do recibo.** `POST /api/lancamentos/:id/recibo` (etapa A8). O contador de números de recibo fica na gaveta `ajustes`, registro `recibos`; nenhuma tabela nova.
+
+---
+
+# Telas (o que vale para todas)
+
+**30/12/2026 — janelas sempre atuais (falha vista no teste do contratante; ver A7)**
+- O que mudou: as janelas abertas ficam numa pilha. Depois de qualquer alteração, `ctx.atualizar()` redesenha a tela de fundo e remonta todas as janelas “vivas” (ficha do cliente, lançamento), mantendo a rolagem e o que estava aberto. Pedir uma janela que já está aberta volta para ela em vez de empilhar outra igual. Duas remontagens da mesma janela nunca correm ao mesmo tempo (isso duplicava os botões durante o desenvolvimento e foi pego pelo teste de navegador).
+- Arquivos: `public/js/ui.js` (`abrirFolha`, `remontarFolhas`, `fecharFolhas`), `public/js/app.js` (`ctx.atualizar`).
+
+**30/12/2026 — visual mais fluido e menos quadrado (pedido do contratante)**
+- O que mudou: cantos mais redondos e botões em formato de pílula; janelas que sobem de baixo no celular e flutuam no meio da tela no computador, com entrada e saída animadas e fundo desfocado; cartões e linhas que levantam ao passar o mouse e afundam ao toque; cores de estado que mudam com transição; barras de progresso animadas; avisos que deslizam; telas que entram suavemente ao trocar de aba; navegação de baixo com marcador; tecla Esc fecha a janela; cartão de pagamento lançado à mão não diz mais “Pagador não identificado”.
+- Tema claro e escuro seguem o aparelho e também o que a página pedir; quem pede “menos movimento” no aparelho não vê animação.
+- Arquivo: `public/estilo.css` (reescrito, com um índice de “onde mexer” no topo) e pequenos ajustes nas telas.
+- Conferido: fotos de celular e de computador olhadas uma vez (painel, ficha, recibo, ajustes); as fotos de `docs/telas/` foram refeitas. **“Fluido” é impressão de quem usa: precisa do olho do contratante.**
 
 ---
 
@@ -228,6 +292,12 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 - O que foi feito: o lançamento que entra pela conversa aparece como “Recebido pelo WhatsApp”. O dado guardado continua `conversa`, para separar a simulação do WhatsApp de verdade quando ele for ligado.
 - Arquivo: `public/js/ui.js` (`ORIGENS`). Para mudar esse texto de novo, é só ali.
 
+**30/12/2026 — recibo e ajustes do primeiro teste na versão de teste**
+- O que mudou: a página passou a pedir o recurso de **downloads** do artefato para entregar o recibo em PDF ou imagem (dentro do Claude, uma página não pode iniciar download comum nem imprimir; por isso lá não há botão “Imprimir”). Sem o recurso, os botões de baixar não aparecem e ficam “Copiar texto” e “Copiar imagem”.
+- Arquivos: `versao-de-teste/iniciar.js` (`usarSalvar`), `ferramentas/teste-da-versao-de-teste.js` (substituto do recurso de downloads e 5 verificações novas).
+- Teste: `npm run teste:conferir` — 11 verificações.
+- **Não verificado:** o download de verdade dentro do Claude (o pedido de confirmação que o Claude mostra) e a cópia da imagem para a área de transferência dentro do Claude.
+
 ---
 
 # Pendências que dependem de decisão
@@ -236,6 +306,8 @@ Toda mudança futura deve ser anotada na seção da etapa correspondente (modelo
 2. **Leitura:** criar a chave da Anthropic e escolher o modelo (custo × qualidade × retenção de dados).
 3. **WhatsApp:** escolher o caminho (número dedicado ou coexistência) e fazer os testes reais.
 4. **Regras a confirmar com a dona:** prazo padrão do alerta (30 dias), se o lançamento à mão deve entrar já confirmado, se ela recebe nas duas contas (a do escritório e a pessoal) como rotina.
+5. **Cronômetro:** confirmar se conta a partir da hora do pagamento (como está) ou do clique em “Confirmar”.
+6. **Recibo:** a dona precisa rever o texto, preencher quem assina (nome, OAB, CPF/CNPJ, cidade) e dizer se o saldo do contrato deve aparecer.
 
 ---
 

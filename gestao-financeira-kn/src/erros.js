@@ -12,6 +12,7 @@ export const ETAPAS = {
   A5: { processo: 'A — Recebimento', nome: 'Vínculo (de qual cliente é)' },
   A6: { processo: 'A — Recebimento', nome: 'Hipótese (entra em amarelo)' },
   A7: { processo: 'A — Recebimento', nome: 'Decisão (confirmar, negar, reabrir, corrigir)' },
+  A8: { processo: 'A — Recebimento', nome: 'Recibo (emitir para o cliente)' },
   B1: { processo: 'B — Clientes', nome: 'Ficha do cliente' },
   B2: { processo: 'B — Clientes', nome: 'Saldo' },
   B3: { processo: 'B — Clientes', nome: 'Contador e alerta' },
@@ -58,6 +59,9 @@ export const CATALOGO = {
   'A7-05': { http: 409, arquivo: A + 'a7-decisao.js', texto: 'Este lançamento já foi decidido. Reabra antes de mudar.', causa: 'Tentativa de confirmar, negar ou corrigir algo que não está mais em amarelo.' },
   'A7-06': { http: 409, arquivo: A + 'a7-decisao.js', texto: 'Este lançamento ainda está a confirmar; não há o que reabrir.', causa: 'Reabertura de algo que já está em amarelo.' },
   'A7-07': { http: 400, arquivo: A + 'a7-decisao.js', texto: 'Valor ou data em formato inválido.', causa: 'Correção com valor que não é dinheiro ou data que não existe.' },
+  // ---------- A8 Recibo
+  'A8-01': { http: 409, arquivo: A + 'a8-recibo.js', texto: 'Só dá para emitir recibo de pagamento confirmado (verde).', causa: 'Pedido de recibo de um lançamento amarelo ou vermelho.' },
+  'A8-02': { http: 400, arquivo: A + 'a8-recibo.js', texto: 'Este pagamento não tem cliente. Escolha o cliente antes de emitir o recibo.', causa: 'Lançamento confirmado cujo cliente foi apagado ou nunca foi escolhido.' },
   // ---------- B1 Ficha
   'B1-01': { http: 400, arquivo: B + 'b1-ficha.js', texto: 'Informe o nome do cliente.', causa: 'Nome vazio.' },
   'B1-02': { http: 404, arquivo: B + 'b1-ficha.js', texto: 'Cliente não encontrado.', causa: 'O id pedido não existe.' },
@@ -79,7 +83,7 @@ export const CATALOGO = {
   'D1-08': { http: 403, arquivo: D + 'd1-acesso.js', texto: 'Pedido recusado por segurança.', causa: 'Faltou o cabeçalho X-GFKN que o painel envia em toda alteração.' },
   'D1-09': { http: 409, arquivo: D + 'd1-acesso.js', texto: 'A ferramenta ainda não foi instalada.', causa: 'Tentativa de entrar antes de criar a senha.' },
   // ---------- D2 Ajustes
-  'D2-01': { http: 400, arquivo: D + 'd2-ajustes.js', texto: 'Confira os ajustes: documento de conta favorecida deve ser CPF ou CNPJ, e o alerta deve ser de 1 dia ou mais.', causa: 'Campo dos ajustes fora do formato.' },
+  'D2-01': { http: 400, arquivo: D + 'd2-ajustes.js', texto: 'Confira os ajustes: os documentos devem ser CPF ou CNPJ, e o alerta deve ser de 1 dia ou mais.', causa: 'Campo dos ajustes fora do formato.' },
   // ---------- Z Base
   'Z0-01': { http: 500, arquivo: 'src/roteador.js', texto: 'Algo deu errado do nosso lado. O erro foi registrado nas Ocorrências.', causa: 'Erro não previsto no código.' },
   'Z0-02': { http: 400, arquivo: 'src/roteador.js', texto: 'O pedido chegou incompleto.', causa: 'Corpo do pedido não é JSON válido.' },

@@ -73,6 +73,13 @@ Esta etapa não gera erros: quando algo não bate, ela produz um aviso no lança
 | **A7-06** | Este lançamento ainda está a confirmar; não há o que reabrir. | Reabertura de algo que já está em amarelo. | `src/processos/a-recebimento/a7-decisao.js` |
 | **A7-07** | Valor ou data em formato inválido. | Correção com valor que não é dinheiro ou data que não existe. | `src/processos/a-recebimento/a7-decisao.js` |
 
+### A8 — Recibo (emitir para o cliente)
+
+| Código | O que a pessoa vê | O que costuma causar | Onde mexer |
+|---|---|---|---|
+| **A8-01** | Só dá para emitir recibo de pagamento confirmado (verde). | Pedido de recibo de um lançamento amarelo ou vermelho. | `src/processos/a-recebimento/a8-recibo.js` |
+| **A8-02** | Este pagamento não tem cliente. Escolha o cliente antes de emitir o recibo. | Lançamento confirmado cujo cliente foi apagado ou nunca foi escolhido. | `src/processos/a-recebimento/a8-recibo.js` |
+
 ## Processo B — Clientes
 
 ### B1 — Ficha do cliente
@@ -127,7 +134,7 @@ Esta etapa não gera erros: quando algo não bate, ela produz um aviso no lança
 
 | Código | O que a pessoa vê | O que costuma causar | Onde mexer |
 |---|---|---|---|
-| **D2-01** | Confira os ajustes: documento de conta favorecida deve ser CPF ou CNPJ, e o alerta deve ser de 1 dia ou mais. | Campo dos ajustes fora do formato. | `src/processos/d-acesso/d2-ajustes.js` |
+| **D2-01** | Confira os ajustes: os documentos devem ser CPF ou CNPJ, e o alerta deve ser de 1 dia ou mais. | Campo dos ajustes fora do formato. | `src/processos/d-acesso/d2-ajustes.js` |
 
 ## Processo Z — Base
 

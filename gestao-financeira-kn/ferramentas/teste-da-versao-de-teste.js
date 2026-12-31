@@ -115,7 +115,15 @@ function claudeDeMentira() {
     },
     async limits() { return { maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] } }; },
   });
-  const tudo = { db, assets, sample };
+  // downloads: guarda o que a página pediu para baixar (nome, tamanho e os primeiros bytes)
+  window.__baixados = [];
+  const downloads = Object.freeze({
+    async save({ filename, data }) {
+      const bytes = new Uint8Array(await new Blob([data]).arrayBuffer());
+      window.__baixados.push({ nome: filename, tamanho: bytes.length, inicio: String.fromCharCode(...bytes.slice(0, 5)) });
+    },
+  });
+  const tudo = { db, assets, sample, downloads };
   window.claude = Object.freeze({ use: async (nome) => tudo[nome] || null });
 }
 
@@ -127,6 +135,7 @@ const contexto = await navegador.newContext({ viewport: { width: 390, height: 84
 let n = 0;
 await contexto.exposeFunction('__guardar', (base64, tipo) => { const id = 'arquivodementira' + String(++n).padStart(17, '0'); guardados.set(id, { tipo, bytes: Buffer.from(base64, 'base64') }); return id; });
 await contexto.addInitScript(claudeDeMentira);
+await contexto.grantPermissions(['clipboard-read', 'clipboard-write']);
 // A biblioteca de PDF vem de um endereço público; aqui ela é entregue a partir de node_modules (mesma versão).
 await contexto.route('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/*', async (rota) => {
   const nome = new URL(rota.request().url()).pathname.split('/').pop();
@@ -160,8 +169,21 @@ try {
   await page.getByPlaceholder('Apelido').fill('Conta do escritório');
   await page.getByPlaceholder('Nome como aparece no comprovante').fill('Escritório Exemplo Advocacia');
   await page.getByPlaceholder('CPF ou CNPJ').fill('12.345.678/0001-90');
-  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
-  await page.getByText('Ajustes salvos.').waitFor();
+  await page.locator('h3 .estado-campo.salvo').waitFor(); // a conta se grava sozinha: não existe botão "Salvar"
+  assert.equal(await page.getByRole('button', { name: 'Salvar', exact: true }).count(), 0);
+  // O caso relatado no teste: digitar 3 dias e trocar de aba na mesma hora, sem clicar em mais nada
+  await page.getByLabel('Avisar quando um cliente ficar sem pagar por (dias)').fill('3');
+  await irPara('Clientes');
+  await irPara('Ajustes');
+  assert.equal(await page.getByLabel('Avisar quando um cliente ficar sem pagar por (dias)').inputValue(), '3');
+  assert.equal(await page.getByLabel('Nome que aparece no topo').inputValue(), 'Escritório Exemplo');
+  assert.equal(await page.getByPlaceholder('CPF ou CNPJ').inputValue(), '12.345.678/0001-90');
+  await page.getByLabel('Quem assina o recibo').fill('Dra. Exemplo de Teste');
+  await page.getByLabel('Registro profissional').fill('OAB/XX 00.000');
+  await page.getByLabel('Cidade').fill('Cidade Exemplo');
+  await page.getByLabel('Cidade').blur();
+  await page.locator('.campo-grupo', { hasText: 'Cidade' }).locator('.estado-campo.salvo').waitFor();
+  ok('ajustes: cada campo se grava sozinho; "3 dias" continua 3 depois de trocar de aba e voltar');
   await irPara('Clientes');
   for (const c of [{ nome: 'Maria Teste da Silva', total: '2.400,00' }, { nome: 'João Exemplo Souza', total: '1.800,00' }]) {
     await page.getByRole('button', { name: 'Novo cliente' }).click();
@@ -170,7 +192,7 @@ try {
     await folha().getByRole('button', { name: 'Salvar' }).click();
     await page.locator('.linha-cliente', { hasText: c.nome }).waitFor();
   }
-  ok('ajustes e clientes gravados');
+  ok('clientes gravados');
 
   // ---- imagem: lida "pelo Claude" e entra amarela com a foto
   await irPara('Painel');
@@ -218,6 +240,103 @@ try {
   await page.locator('.linha-cliente', { hasText: 'Maria Teste da Silva' }).waitFor();
   await foto('teste-3-depois-de-recarregar');
   ok('depois de recarregar: clientes, lançamentos, cores e imagem do comprovante continuam lá');
+
+  // ---- recibo: emitir, copiar o texto, baixar em PDF e em imagem
+  await page.locator('.linha-cliente', { hasText: 'Maria Teste da Silva' }).click();
+  await folha().locator('.ladrilho-verde .ladrilho-valor', { hasText: 'R$ 800,00' }).waitFor();
+  const antes = await folha().locator('.cronometro-grande').innerText();
+  await page.waitForTimeout(1300);
+  assert.notEqual(await folha().locator('.cronometro-grande').innerText(), antes, 'o cronômetro anda sozinho, segundo a segundo');
+  assert.match(antes, /^há (\d+ dias? e )?\d\d:\d\d:\d\d$/);
+  await foto('teste-4-ficha-do-cliente');
+  ok(`ficha do cliente: cronômetro ao vivo ("${antes}") a partir da hora do pagamento`);
+
+  await folha().locator('.cartao-lancamento.estado-verde').click();
+  await folha().getByRole('button', { name: 'Emitir recibo' }).click();
+  await folha().locator('.recibo-papel').waitFor();
+  assert.match(await folha().locator('h2').innerText(), /Recibo nº 0001\/2026/);
+  const papel = await folha().locator('.recibo-papel').innerText();
+  assert.match(papel, /Dra\. Exemplo de Teste/);
+  assert.match(papel, /OAB\/XX 00\.000/);
+  assert.match(papel, /Maria Teste da Silva/);
+  assert.match(papel, /R\$ 800,00 \(oitocentos reais\)/);
+  assert.match(papel, /Cidade Exemplo, /);
+  assert.equal(await folha().getByRole('button', { name: 'Imprimir' }).count(), 0, 'no artefato não há impressão');
+  await folha().getByRole('button', { name: 'Copiar texto' }).click();
+  await page.getByText('Texto do recibo copiado').waitFor();
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /RECIBO Nº 0001\/2026[\s\S]*oitocentos reais/);
+  await folha().getByRole('button', { name: 'Baixar PDF' }).click();
+  await folha().getByRole('button', { name: 'Baixar imagem' }).click();
+  await page.waitForFunction(() => window.__baixados.length === 2);
+  const baixados = await page.evaluate(() => window.__baixados);
+  assert.equal(baixados[0].nome, 'recibo-0001-2026.pdf');
+  assert.equal(baixados[0].inicio, '%PDF-');
+  assert.ok(baixados[0].tamanho > 20000, 'o PDF leva a imagem do recibo');
+  assert.equal(baixados[1].nome, 'recibo-0001-2026.png');
+  assert.equal(baixados[1].inicio.slice(1, 4), 'PNG');
+  await foto('teste-5-recibo');
+  await fecharFolha();
+  await folha().getByRole('button', { name: 'Ver recibo nº 0001/2026' }).waitFor(); // a janela de baixo já sabe do recibo
+  ok('recibo nº 0001/2026: papel na tela, texto copiado, PDF e imagem entregues ao download');
+
+  // ---- o caso relatado: negar um pagamento aberto de dentro da ficha do cliente tem de zerar o "Pago" da ficha
+  await folha().getByRole('button', { name: 'Reabrir' }).click();
+  await page.locator('dialog.pergunta[open]').getByText('Reabrir anula o recibo').waitFor();
+  await page.locator('dialog.pergunta[open]').getByRole('button', { name: 'Reabrir e anular o recibo' }).click();
+  await folha().locator('.faixa-amarelo').waitFor();
+  await folha().getByRole('button', { name: 'Negar' }).click();
+  await page.locator('dialog.pergunta[open]').getByRole('button', { name: 'Negar' }).click();
+  await folha().locator('.faixa-vermelho').waitFor();
+  await fecharFolha();
+  assert.match(await folha().locator('h2').innerText(), /Maria Teste da Silva/); // voltou para a ficha, que estava por baixo
+  await folha().locator('.ladrilho-verde .ladrilho-valor', { hasText: 'R$ 0,00' }).waitFor();
+  assert.match(await folha().locator('.ladrilho-forte .ladrilho-valor').innerText(), /R\$ 2\.400,00/);
+  assert.equal(await folha().locator('.cartao-lancamento.estado-vermelho').count(), 1);
+  assert.equal(await folha().locator('.cartao-lancamento.estado-verde').count(), 0);
+  assert.match(await folha().locator('.contador-rotulo').innerText(), /Nenhum pagamento confirmado/);
+  await foto('teste-6-ficha-depois-de-negar');
+  ok('negar o pagamento por dentro da ficha: a ficha por baixo passa a mostrar Pago R$ 0,00 e Em aberto R$ 2.400,00');
+
+  // ---- lançar à mão com a hora de agora: o cronômetro começa do zero
+  await folha().getByRole('button', { name: 'Lançar pagamento' }).click();
+  assert.match(await folha().getByLabel('Hora').inputValue(), /^\d\d:\d\d$/);
+  await folha().getByLabel('Valor (R$)').fill('300');
+  await folha().getByRole('button', { name: 'Lançar', exact: true }).click();
+  await folha().locator('.ladrilho-verde .ladrilho-valor', { hasText: 'R$ 300,00' }).waitFor();
+  assert.match(await folha().locator('.cronometro-grande').innerText(), /^há 00:0\d:\d\d$/);
+  await fecharFolha();
+  await page.locator('.linha-cliente', { hasText: 'Maria Teste da Silva' }).locator('.cronometro').waitFor();
+  ok('lançado à mão agora: o saldo sobe na ficha e o cronômetro recomeça do zero');
+
+  // ---- fotos para conferir o visual (só quando a pasta das fotos foi pedida): celular e computador
+  if (fotos) {
+    await irPara('Painel');
+    await page.locator('.ladrilho-clicavel').first().waitFor();
+    await foto('teste-7-painel');
+    await page.locator('.ladrilho-clicavel', { hasText: 'Entradas confirmadas' }).click();
+    await page.getByRole('heading', { name: 'Lançamentos' }).waitFor();
+    assert.equal(await page.locator('.cartao-lancamento').count(), await page.locator('.cartao-lancamento.estado-verde').count(), 'o ladrilho de entradas abre a lista só com os confirmados');
+    await irPara('Ajustes');
+    await foto('teste-8-ajustes');
+    const grande = await navegador.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', storageState: await contexto.storageState() });
+    await grande.addInitScript(claudeDeMentira);
+    const tela = await grande.newPage();
+    tela.on('pageerror', (e) => problemas.push('erro na página (computador): ' + e.message));
+    await tela.goto(BASE + '/');
+    await tela.locator('.ladrilho-clicavel').first().waitFor();
+    await tela.waitForTimeout(700);
+    await tela.screenshot({ path: fotos + 'teste-9-computador-painel.png' });
+    await tela.locator('.linha-cliente', { hasText: 'Maria Teste da Silva' }).first().click();
+    await tela.locator('dialog.folha[open] .cronometro-grande').waitFor();
+    await tela.waitForTimeout(500);
+    await tela.screenshot({ path: fotos + 'teste-10-computador-ficha.png' });
+    await tela.locator('dialog.folha[open] .cartao-lancamento.estado-verde').first().click();
+    await tela.locator('dialog.folha[open]').last().getByRole('button', { name: 'Emitir recibo' }).click();
+    await tela.locator('.recibo-papel').waitFor();
+    await tela.waitForTimeout(500);
+    await tela.screenshot({ path: fotos + 'teste-11-computador-recibo.png' });
+    await grande.close();
+  }
 
   assert.deepEqual(problemas, []);
   ok('nenhum erro no console do navegador');

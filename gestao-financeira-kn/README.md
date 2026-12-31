@@ -12,14 +12,15 @@ Cada comprovante que chega entra como **hipótese, em amarelo**. A dona do escri
 
 Não há leitura de extrato bancário: a confirmação é sempre dela.
 
-Além disso: ficha de cada cliente com valor combinado, pago e em aberto; contador de dias, horas e
-minutos desde o último pagamento, com alerta; saídas lançadas à mão; balanço do mês.
+Além disso: ficha de cada cliente com valor combinado, pago e em aberto; cronômetro ao vivo desde o
+último pagamento, com alerta; **recibo numerado** de cada pagamento confirmado (texto, PDF ou imagem);
+saídas lançadas à mão; balanço do mês.
 
 ![Painel](docs/telas/09-painel.png)
 
 ## Situação (30/12/2026)
 
-- **Pronto e testado no computador:** todas as etapas e o painel — 35 testes automáticos e um teste de ponta a ponta no navegador (20 verificações, celular e computador).
+- **Pronto e testado no computador:** todas as etapas e o painel — 43 testes automáticos e um teste de ponta a ponta no navegador (21 verificações, celular e computador).
 - **Versão de teste:** a mesma ferramenta montada para abrir como página privada no Claude, sem hospedagem — ver [versao-de-teste/LEIA-ME.md](versao-de-teste/LEIA-ME.md).
 - **Ainda não feito:** publicação na internet (depende de conta de hospedagem), leitura real dos comprovantes pelo Claude (depende de chave de API) e entrada pelo WhatsApp com a Meta de verdade.
 
@@ -43,15 +44,15 @@ src/
   erros.js                  catálogo de códigos de erro (uma faixa por etapa)
   roteador.js               liga cada pedido da tela à etapa certa
   worker.js                 entrada na hospedagem (Cloudflare)
-  base/                     dinheiro, datas, texto, banco de dados
+  base/                     dinheiro, datas, valor por extenso, texto, banco de dados
   processos/
-    a-recebimento/          A1 entrada · A2 arquivo · A3 leitura · A4 conferência · A5 vínculo · A6 hipótese · A7 decisão
-    b-clientes/             B1 ficha · B2 saldo · B3 contador e alerta
+    a-recebimento/          A1 entrada · A2 arquivo · A3 leitura · A4 conferência · A5 vínculo · A6 hipótese · A7 decisão · A8 recibo
+    b-clientes/             B1 ficha · B2 saldo · B3 cronômetro e alerta
     c-caixa/                C1 saídas · C2 balanço e painel
     d-acesso/               D1 senha e sessão · D2 ajustes
-public/                     as telas (painel, lançamentos, clientes, saídas, ajustes)
+public/                     as telas (painel, lançamentos, clientes, saídas, ajustes, recibo)
 testes/                     testes automáticos por etapa + comprovantes fictícios
-versao-de-teste/            as três peças próprias da versão que abre direto no Claude
+versao-de-teste/            as peças próprias da versão que abre direto no Claude
 ferramentas/                gerador da tabela de erros, das amostras, testes de navegador e montagem da versão de teste
 docs/                       os documentos acima
 ```

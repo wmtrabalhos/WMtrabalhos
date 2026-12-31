@@ -3,13 +3,14 @@
 É a **mesma ferramenta** — as mesmas etapas de `src/` e as mesmas telas de `public/` — montada para
 abrir como uma página privada na conta do Claude de quem vai testar, sem hospedagem e sem chave de API.
 
-Só três coisas mudam em relação à ferramenta hospedada, e cada uma está em um arquivo desta pasta:
+Só quatro coisas mudam em relação à ferramenta hospedada, e cada uma está em um arquivo desta pasta:
 
 | O que muda | Na ferramenta hospedada | Na versão de teste | Arquivo |
 |---|---|---|---|
 | Onde roda o “servidor” | Na hospedagem (Cloudflare) | Dentro da própria página | `iniciar.js` |
 | Onde ficam os dados | Banco D1 da hospedagem | Banco e guarda de arquivos do próprio artefato | `gaveta-espelhada.js` |
 | Quem lê o comprovante (etapa A3) | API da Anthropic, com chave | O Claude da conta de quem está usando a página | `leitor-pagina.js` |
+| Como o recibo é entregue (etapa A8) | Download do navegador e impressão | Recurso de downloads do artefato (o Claude pede a confirmação de quem usa); **sem impressão** | `iniciar.js` (`usarSalvar`) |
 
 Outras diferenças:
 
@@ -63,17 +64,24 @@ npm run teste:conferir    # abre a página montada num navegador, com um "Claude
 ```
 
 A página precisa destas permissões no artefato: banco (`db`, leitura e gravação só para dono e
-editores), guarda de arquivos (`assets`) e perguntas ao Claude com imagem (`sample` com `images`).
+editores), guarda de arquivos (`assets`), perguntas ao Claude com imagem (`sample` com `images`) e
+downloads (`downloads`, para entregar o recibo). Sem a de downloads, a página funciona e só os botões
+“Baixar PDF” e “Baixar imagem” deixam de aparecer.
 
 ## O que foi e o que não foi verificado (30/12/2026)
 
-- **Verificado** (`npm run teste:conferir`, 6 verificações): a página abre sem senha; ajustes, clientes
-  e lançamentos são gravados; foto de comprovante é lida e entra em amarelo; confirmar deixa verde; PDF
-  vira imagem; depois de recarregar, tudo volta, inclusive a imagem do comprovante.
+- **Verificado** (`npm run teste:conferir`, 11 verificações): a página abre sem senha; cada campo dos
+  ajustes se grava sozinho e continua lá depois de trocar de aba; clientes e lançamentos são gravados;
+  foto de comprovante é lida e entra em amarelo; confirmar deixa verde; PDF vira imagem; depois de
+  recarregar, tudo volta, inclusive a imagem do comprovante; o cronômetro anda sozinho; o recibo é
+  emitido, copiado e entregue em PDF e em imagem; negar um pagamento por dentro da ficha do cliente
+  atualiza a ficha; lançar à mão com a hora de agora recomeça o cronômetro.
 - **Como foi verificado:** com um substituto do Claude escrito a partir do contrato documentado dos
   artefatos. Isso confere o encaixe das peças, **não** o comportamento do Claude de verdade.
-- **Não verificado:** a página rodando dentro do Claude (guarda real dos dados, pedido de autorização,
-  qualidade da leitura de comprovantes reais, carregamento da biblioteca de PDF). O primeiro uso real é o teste.
+- **Não verificado por quem desenvolve:** a página rodando dentro do Claude (guarda real dos dados,
+  pedido de autorização, qualidade da leitura de comprovantes reais, carregamento da biblioteca de PDF,
+  download do recibo e cópia da imagem). O uso real pelo contratante é o teste — foi dele que saíram os
+  ajustes de 30/12/2026 registrados em `docs/REGISTRO-DE-DESENVOLVIMENTO.md`.
 
 ## Cuidados
 

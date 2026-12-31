@@ -15,6 +15,7 @@ import { lerArquivo } from './processos/a-recebimento/a2-arquivo.js';
 import { obterLancamento, listarLancamentos } from './processos/a-recebimento/a6-hipotese.js';
 import { confirmar, negar, reabrir, corrigir } from './processos/a-recebimento/a7-decisao.js';
 import { relerComprovante } from './processos/a-recebimento/fluxo.js';
+import { emitirRecibo } from './processos/a-recebimento/a8-recibo.js';
 import { criarCliente, atualizarCliente, listarClientes, fichaCompleta } from './processos/b-clientes/b1-ficha.js';
 import { criarSaida, alterarSaida, apagarSaida, listarSaidas, CATEGORIAS } from './processos/c-caixa/c1-saidas.js';
 import { painel, balancoDoMes } from './processos/c-caixa/c2-balanco.js';
@@ -76,6 +77,7 @@ const ROTAS = [
   ['POST', '/api/lancamentos/:id/reabrir', (amb, req, p) => reabrir(amb, p.id)],
   ['POST', '/api/lancamentos/:id/reler', (amb, req, p) => relerComprovante(amb, p.id)],
   ['PATCH', '/api/lancamentos/:id', async (amb, req, p) => corrigir(amb, p.id, await corpo(req))],
+  ['POST', '/api/lancamentos/:id/recibo', async (amb, req, p) => emitirRecibo(amb, p.id, await corpo(req))],
   ['GET', '/api/arquivos/:id', async (amb, req, p) => {
     const { ficha, bytes } = await lerArquivo(amb, p.id);
     return new Response(bytes, { headers: { 'Content-Type': ficha.tipo, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
